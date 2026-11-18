@@ -58,7 +58,7 @@ TARGET_GRALLOC_HANDLE_HAS_RESERVED_SIZE := true
 TARGET_NO_RAW10_CUSTOM_FORMAT := true
 TARGET_USES_COLOR_METADATA := true
 ifeq ($(TARGET_HAS_UDFPS),true)
-TARGET_USES_FOD_ZPOS := true
+TARGET_USES_FOD_ZPOS := false
 endif
 
 # Display HDR
@@ -164,17 +164,21 @@ BOARD_KERNEL_CMDLINE += lpm_levels.sleep_disabled=1
 BOARD_KERNEL_CMDLINE += msm_rtb.filter=0x237
 BOARD_KERNEL_CMDLINE += service_locator.enable=1
 BOARD_KERNEL_CMDLINE += swiotlb=2048 loop.max_part=7
+BOARD_KERNEL_CMDLINE += vangogh.nowbconn=1 vangogh.safereset=1 vangogh.nobarkpanic=1
 
 KERNEL_SUPPORTS_LLVM_TOOLS := true
-TARGET_KERNEL_ADDITIONAL_FLAGS := HOSTCFLAGS="-fuse-ld=lld -Wno-unused-command-line-argument" LLVM_IAS=1
+TARGET_KERNEL_ADDITIONAL_FLAGS = HOSTCFLAGS="-fuse-ld=lld -Wno-unused-command-line-argument -I$(BUILD_TOP)/prebuilts/kernel-build-tools/linux-x86/include" LLVM_IAS=1
+TARGET_KERNEL_ADDITIONAL_FLAGS += CROSS_COMPILE=aarch64-linux-gnu-
 TARGET_KERNEL_CLANG_COMPILE := true
-TARGET_KERNEL_CONFIG := vangogh_419_defconfig
+TARGET_KERNEL_CONFIG := vendor/vangogh_510_defconfig
 TARGET_KERNEL_CROSS_COMPILE_PREFIX := aarch64-linux-gnu-
 TARGET_KERNEL_LLVM_BINUTILS := true
-TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250
+TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250-510
+BOARD_CUSTOM_DTBIMG_MK := device/xiaomi/sm7250-common/dtb-510.mk
+BOARD_CUSTOM_DTBOIMG_MK := device/xiaomi/sm7250-common/dtb-510.mk
 
 # Kernel Clang Flags
-KERNEL_CC := CC=clang
+KERNEL_CC := CC="/usr/bin/ccache clang"
 override KERNEL_TOOLCHAIN_PREFIX_arm := arm-linux-android-
 
 # Lineage Health
@@ -182,6 +186,8 @@ override KERNEL_TOOLCHAIN_PREFIX_arm := arm-linux-android-
 # hardware/lineage/interfaces/health/aidl/default/Android.bp 的 select 分支为
 # true/false/default，必须用 _bool 版本。
 $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
+# 5.10 bring-up: no verified writable charging control node; report unsupported.
+$(call soong_config_set_bool,lineage_health,charging_control_supports_toggle,false)
 
 # Media
 TARGET_USES_ION := true
@@ -274,6 +280,23 @@ WIFI_HIDL_FEATURE_AWARE := true
 WIFI_HIDL_FEATURE_DUAL_INTERFACE := true
 WIFI_HIDL_UNIFIED_SUPPLICANT_SERVICE_RC_ENTRY := true
 WPA_SUPPLICANT_VERSION := VER_0_8_X
+
+# Soong's kati variable check wants these defined even though this device
+# builds its kernel outside the Lineage kernel flow (mainline-73 tree).
+KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+TARGET_KERNEL_PLATFORM_TARGET :=
+
+# Lineage build-system configs: kernel vars (KERNEL_BUILD_OUT_PREFIX,
+# TARGET_KERNEL_PLATFORM_TARGET, KERNEL_MAKE_CMD, ...) must be defined and
+# then exported to Soong's lineageVarsPlugin namespace, otherwise
+# vendor/lineage/build/soong/Android.bp aborts with "unknown variable".
+include vendor/lineage/config/BoardConfigKernel.mk
+include vendor/lineage/config/BoardConfigSoong.mk
+
+# minigbm: select the MSM backend so DRV_MSM is defined and the Adreno
+# backend is compiled into libminigbm_gralloc (otherwise the AIDL
+# allocator fails with "Failed to initialize driver.").
+$(call soong_config_set,minigbm,platform,msm)
 
 # Inherit the proprietary files
 include vendor/xiaomi/sm7250-common/BoardConfigVendor.mk

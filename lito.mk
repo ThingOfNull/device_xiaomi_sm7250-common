@@ -69,31 +69,30 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     audio.bluetooth.default \
     audio.primary.default \
-    audio.primary.lito \
     audio.r_submix.default \
     audio.usb.default \
 
 PRODUCT_PACKAGES += \
     libaudiopreprocessing \
-    libbatterylistener \
     libbundlewrapper \
-    libcomprcapture \
     libdownmix \
     libdynproc \
     libeffectproxy \
-    libexthwplugin \
-    libhdmiedid \
-    libhfp \
     libldnhncr \
-    libqcompostprocbundle \
-    libqcomvisualizer \
-    libqcomvoiceprocessing \
     libreverbwrapper \
-    libsndmonitor \
-    libspkrprot \
     libvisualizer \
-    libvolumelistener \
     tinymix
+
+# NOTE: audio.primary.lito, libbatterylistener and libcomprcapture are NOT
+# listed: the QTI audio HAL and the legacy effect libraries have no module
+# definition or blob in this tree (the device vendor partition provides
+# the QTI vendors' binaries directly).
+
+# NOTE: the QTI audio-effect libraries (libexthwplugin, libhdmiedid,
+# libhfp, libqcompostprocbundle, libqcomvisualizer, libqcomvoiceprocessing,
+# libsndmonitor, libspkrprot, libvolumelistener) are NOT listed: they are
+# vendor blobs provided by the device vendor partition (MIUI) and have no
+# module definition or blob in this tree.
 
 # Audio configs
 PRODUCT_COPY_FILES += \
@@ -112,8 +111,8 @@ PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml
 
 # A2DP
-PRODUCT_PACKAGES += \
-    liba2dpoffload
+# NOTE: liba2dpoffload is a QTI vendor blob (device vendor partition) with
+# no module definition in this tree; not listed.
 
 PRODUCT_COPY_FILES += \
     frameworks/av/services/audiopolicy/config/a2dp_in_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_VENDOR)/etc/a2dp_in_audio_policy_configuration_7_0.xml
@@ -196,26 +195,32 @@ PRODUCT_PACKAGES += \
     vendor.display.config@2.0.vendor
 
 PRODUCT_PACKAGES += \
-    android.hardware.graphics.mapper@3.0-impl-qti-display \
-    android.hardware.graphics.mapper@4.0-impl-qti-display \
-    vendor.qti.hardware.display.allocator-service \
-    vendor.qti.hardware.display.composer-service \
     vendor.qti.hardware.display.mapper@1.1.vendor \
     vendor.qti.hardware.display.mapper@2.0.vendor \
     vendor.qti.hardware.display.mapper@3.0.vendor \
     vendor.qti.hardware.display.mapper@4.0.vendor \
     vendor.qti.hardware.memtrack-service
 
+# NOTE: the QTI gralloc bits (android.hardware.graphics.mapper@3.0/4.0-
+# impl-qti-display, gralloc.qcom) are NOT listed: no module definition or
+# blob exists in this tree; the mainline display stack uses the minigbm
+# AIDL allocator instead.
+
+# NOTE: vendor.qti.hardware.display.allocator-service and
+# vendor.qti.hardware.display.composer-service are NOT listed: this tree
+# has no vendor blobs/Android.bp definitions for them (the device vendor
+# partition comes from MIUI), and the mainline display stack uses
+# drm_hwc + the minigbm AIDL allocator instead of the SDM/QTI composer.
+
 PRODUCT_PACKAGES += \
-    gralloc.qcom \
-    libdisplayconfig.qti \
-    libdisplayconfig.system.qti \
-    libqdMetaData \
-    libqdMetaData.system \
-    libsdmcore \
-    libsdmutils \
     libtinyxml \
     libvulkan
+
+# NOTE: libdisplayconfig.qti, libdisplayconfig.system.qti, libqdMetaData,
+# libqdMetaData.system, libsdmcore and libsdmutils are NOT listed: no
+# vendor blob or module definition exists in this tree, and the SDM
+# display stack they belong to is not used with the mainline DRM display
+# driver.
 
 # DRM
 PRODUCT_PACKAGES += \
@@ -292,11 +297,11 @@ PRODUCT_PACKAGES += \
     IFAAService
 
 # IPACM
-PRODUCT_PACKAGES += \
-    ipacm \
-    IPACM_cfg.xml \
-    libipanat \
-    liboffloadhal
+# NOTE: ipacm and IPACM_cfg.xml are QTI vendor blobs (device vendor
+# partition) with no module definition in this tree; not listed.
+
+# NOTE: libipanat and liboffloadhal are QTI vendor blobs (present in the
+# MIUI-built vendor partition) with no module definitions in this tree.
 
 # Input
 PRODUCT_COPY_FILES += \
@@ -454,9 +459,11 @@ PRODUCT_PACKAGES += \
 # RIL
 PRODUCT_PACKAGES += \
     libprotobuf-cpp-full \
-    librmnetctl \
     libsqlite.vendor \
     libxml2
+
+# NOTE: librmnetctl is a QTI vendor blob (present in the MIUI-built
+# vendor partition) with no module definition in this tree.
 
 PRODUCT_PACKAGES += \
     android.hardware.radio@1.6.vendor \
@@ -506,6 +513,8 @@ PRODUCT_PACKAGES += \
 # 它不再是一个 Soong namespace，从这里移除。
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
+    hardware/qcom-caf/wlan \
+    hardware/qcom-caf/wlan/qcwcn \
     hardware/xiaomi
 
 # Telephony
@@ -534,8 +543,8 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.software.sip.voip.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.software.sip.voip.xml
 
 # Thermal
-PRODUCT_PACKAGES += \
-    android.hardware.thermal-service.qti
+# NOTE: android.hardware.thermal-service.qti is a QTI vendor blob (device
+# vendor partition) with no module definition in this tree; not listed.
 
 # Update
 AB_OTA_UPDATER := false
@@ -595,8 +604,16 @@ PRODUCT_COPY_FILES += \
 
 # WiFi Display
 PRODUCT_PACKAGES += \
-    android.media.audio.common.types-V2-cpp \
-    vendor.qti.hardware.display.config-V5-ndk
+    android.media.audio.common.types-V2-cpp
+
+# NOTE: vendor.qti.hardware.display.config-V5-ndk is a QTI vendor blob
+# (present in the MIUI-built vendor partition); the mainline display
+# stack does not use the SDM/QTI display-config stack.
+
+# minigbm: select the MSM backend so DRV_MSM is defined and the Adreno
+# backend is compiled into libminigbm_gralloc (otherwise the AIDL
+# allocator fails with "Failed to initialize driver.").
+$(call soong_config_set,minigbm,platform,msm)
 
 # Inherit the proprietary files
 $(call inherit-product, vendor/xiaomi/sm7250-common/sm7250-common-vendor.mk)

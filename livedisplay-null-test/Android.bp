@@ -1,0 +1,7 @@
+cc_binary {
+    name: "vangogh.livedisplay-null-test",
+    vendor: true,
+    srcs: ["LiveDisplayNull.cpp"],
+    shared_libs: ["libbinder_ndk", "vendor.lineage.livedisplay-V1-ndk"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
