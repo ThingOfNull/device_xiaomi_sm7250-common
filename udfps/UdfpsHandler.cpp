@@ -9,6 +9,7 @@
 #include "UdfpsHandler.h"
 
 #include <android-base/logging.h>
+#include <atomic>
 #include <fcntl.h>
 #include <poll.h>
 #include <thread>
@@ -61,7 +62,12 @@ class XiaomiLitoUdfpsHandler : public UdfpsHandler {
             }
 
             if (fd < 0) {
-                LOG(ERROR) << "failed to open fd, err: " << fd;
+                /*
+                 * No fod_ui node (e.g. mainline display driver): fall back
+                 * to the framework's pointer down/up events below.
+                 */
+                LOG(WARNING) << "fod_ui unavailable, using onFingerDown/Up for NIT";
+                mHasFodUi = false;
                 return;
             }
 
@@ -96,11 +102,11 @@ class XiaomiLitoUdfpsHandler : public UdfpsHandler {
     }
 
     void onFingerDown(uint32_t /*x*/, uint32_t /*y*/, float /*minor*/, float /*major*/) {
-        // nothing
+        if (!mHasFodUi) mDevice->extCmd(mDevice, COMMAND_NIT, PARAM_NIT_FOD);
     }
 
     void onFingerUp() {
-        // nothing
+        if (!mHasFodUi) mDevice->extCmd(mDevice, COMMAND_NIT, PARAM_NIT_NONE);
     }
 
     void onAcquired(int32_t /*result*/, int32_t /*vendorCode*/) {
@@ -112,6 +118,7 @@ class XiaomiLitoUdfpsHandler : public UdfpsHandler {
     }
   private:
     fingerprint_device_t *mDevice;
+    std::atomic<bool> mHasFodUi{true};
 };
 
 static UdfpsHandler* create() {
