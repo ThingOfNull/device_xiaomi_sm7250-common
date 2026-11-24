@@ -121,65 +121,48 @@ DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest.xml
 TARGET_RECOVERY_DEVICE_MODULES ?= init_xiaomi_lito
 
 # Kernel
+# [mainline-73] 7.3 主线内核：使用预编译 Image 与预编译 DTB，不再从
+# kernel/xiaomi/sm7250-510 源码编译。产物取 /root/vangogh-mainline-73/build-daily
+# （与 pack-daily.sh 同一来源，7.3.0-rc6-vangogh-r7+）；SHA256、源提交与打包流程见
+# prebuilt-73/ 与 /mnt/i/Android/SOURCE-MIGRATION-73.md。
+# 7.3 下 dtbo 分区必须保持擦除（4.19 dtbo overlay 会被 ABL 拒绝），本分支不生成 dtbo。
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_KERNEL_PAGESIZE := 4096
-BOARD_KERNEL_SEPARATED_DTBO := true
+BOARD_KERNEL_SEPARATED_DTBO := false
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
+TARGET_PREBUILT_KERNEL := $(COMMON_PATH)/prebuilt-73/Image
+BOARD_PREBUILT_DTBIMAGE_DIR := $(COMMON_PATH)/prebuilt-73
+# TARGET_KERNEL_SOURCE 仅用于 soong 的 generated_kernel_includes
+# （qcom-caf HAL 的 UAPI headers，执行 `make headers_install`）；内核本体仍用
+# prebuilt-73/Image。保持与迁移前相同的 5.10 源码作为头文件来源，使 vendor 内
+# 编译出的 HAL 与 vendor-l23-wifi17.img 二进制可比。TARGET_FORCE_PREBUILT_KERNEL
+# 让 kernel.mk 走 KERNEL_BIN := $(TARGET_PREBUILT_KERNEL) 分支，不编译内核。
+TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250-510
+TARGET_KERNEL_CONFIG := vendor/vangogh_510_defconfig
+TARGET_FORCE_PREBUILT_KERNEL := true
+# 预编译内核下若 TARGET_KERNEL_SOURCE 为空，TARGET_KERNEL_VERSION 会退化成 "."，
+# 导致 kernel.mk 的 is-version-greater-or-equal 用空参数调用 math_max
+# （"Argument missing"）。这里显式给出真实内核版本。
+TARGET_KERNEL_VERSION := 7.3
 
 BOARD_BOOT_HEADER_VERSION := 2
+# 与 pack-daily.sh 用的 H2 mkbootimg 参数逐项一致（h2-mkbootimg-args.txt）：
+# Lineage mkbootimg 默认 ramdisk_offset=0x01000000、dtb_offset=0x01f00000，
+# 与 H2 实测镜像不同，必须显式覆盖。
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
+BOARD_MKBOOTIMG_ARGS += --kernel_offset 0x00008000 --ramdisk_offset 0x03100000
+BOARD_MKBOOTIMG_ARGS += --second_offset 0x00000000 --tags_offset 0x00000100
+BOARD_MKBOOTIMG_ARGS += --dtb_offset 0x0000000003300000
 
 # ----------------------------------------------------------------------------
-# Kernel cmdline. Keep it short: the vangogh LK bootloader passes only the
-# first 512 bytes (BOOT_ARGS_SIZE) of the boot-header v2 main cmdline to the
-# kernel; extra_cmdline is not forwarded. Extra RCU/WiFi parameters belong in
-# lito.dtsi chosen.bootargs, which is not truncated.
+# Kernel cmdline = pack-daily.sh 使用的 H2 boot-header cmdline（必须 <512 字节：
+# vangogh LK 只转发 boot-header 主 cmdline 的前 512 字节）。完整参数（含
+# ramoops_memreserve、ttyGS0、vg.beacon、vangogh.asidoff 等）走 DTB
+# /chosen/bootargs，已注入 prebuilt-73/sm7250-xiaomi-vangogh-usbserial.dtb，
+# 原文见 prebuilt-73/dtb-bootargs.txt。两处必须一起改动，否则与 pack-daily 产物不一致。
 # ----------------------------------------------------------------------------
-
-# ramoops: xiaomi/qcom private early_param, 1MB reserved for pstore crash logs
-BOARD_KERNEL_CMDLINE += ramoops_memreserve=0x100000
-# panic=5: reboot 5 seconds after a kernel panic
-BOARD_KERNEL_CMDLINE += panic=5
-
-# Debug build variant (VANGOGH_DEBUG_BUILD=true): permissive SELinux and
-# verbose init logging, for bring-up only. The release build stays enforcing.
-ifeq ($(VANGOGH_DEBUG_BUILD),true)
-BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive androidboot.init_log_severity=debug
-endif
-
-# === Board parameters ===
-# NOTE: androidboot.hardware=qcom is required by init to load init.qcom.rc.
-# NOTE: androidboot.init_fatal_reboot_target=recovery keeps fatal init errors
-#       recoverable (reboot to recovery instead of bootloader).
-BOARD_KERNEL_CMDLINE += androidboot.console=ttyMSM0
-BOARD_KERNEL_CMDLINE += androidboot.fstab_suffix=qcom
-BOARD_KERNEL_CMDLINE += androidboot.hardware=qcom
-BOARD_KERNEL_CMDLINE += androidboot.init_fatal_reboot_target=recovery
-BOARD_KERNEL_CMDLINE += androidboot.memcg=1
-BOARD_KERNEL_CMDLINE += androidboot.usbcontroller=a600000.dwc3
-BOARD_KERNEL_CMDLINE += cgroup.memory=nokmem,nosocket
-BOARD_KERNEL_CMDLINE += kpti=off
-BOARD_KERNEL_CMDLINE += lpm_levels.sleep_disabled=1
-BOARD_KERNEL_CMDLINE += msm_rtb.filter=0x237
-BOARD_KERNEL_CMDLINE += service_locator.enable=1
-BOARD_KERNEL_CMDLINE += swiotlb=2048 loop.max_part=7
-BOARD_KERNEL_CMDLINE += vangogh.nowbconn=1 vangogh.safereset=1 vangogh.nobarkpanic=1
-
-KERNEL_SUPPORTS_LLVM_TOOLS := true
-TARGET_KERNEL_ADDITIONAL_FLAGS = HOSTCFLAGS="-fuse-ld=lld -Wno-unused-command-line-argument -I$(BUILD_TOP)/prebuilts/kernel-build-tools/linux-x86/include" LLVM_IAS=1
-TARGET_KERNEL_ADDITIONAL_FLAGS += CROSS_COMPILE=aarch64-linux-gnu-
-TARGET_KERNEL_CLANG_COMPILE := true
-TARGET_KERNEL_CONFIG := vendor/vangogh_510_defconfig
-TARGET_KERNEL_CROSS_COMPILE_PREFIX := aarch64-linux-gnu-
-TARGET_KERNEL_LLVM_BINUTILS := true
-TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250-510
-BOARD_CUSTOM_DTBIMG_MK := device/xiaomi/sm7250-common/dtb-510.mk
-BOARD_CUSTOM_DTBOIMG_MK := device/xiaomi/sm7250-common/dtb-510.mk
-
-# Kernel Clang Flags
-KERNEL_CC := CC="/usr/bin/ccache clang"
-override KERNEL_TOOLCHAIN_PREFIX_arm := arm-linux-android-
+BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200n8 panic=5 log_buf_len=4M androidboot.selinux=permissive androidboot.fstab_suffix=qcom androidboot.hardware=qcom cma=384M firmware_class.path=/vendor/firmware_mnt/image vangogh.hb=30 vangogh.reboot=300 vangogh.dump=1000,500 vangogh.runs=3000 vangogh.safereset=1 vangogh.nobarkpanic=1 printk.devkmsg=on kpti=off cgroup.memory=nokmem,nosocket msm.a620_ifpc=0 msm.enable_preemption=0 androidboot.init_fatal_reboot_target=recovery androidboot.init_log_severity=debug
 
 # Lineage Health
 # [lineage-23.2 迁移] TARGET_HEALTH_CHARGING_CONTROL_SUPPORTS_BYPASS 已被强制报错。
@@ -231,7 +214,9 @@ TARGET_VENDOR_PROP += $(COMMON_PATH)/vendor.prop
 # Recovery
 TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
-BOARD_INCLUDE_RECOVERY_DTBO := true
+# 7.3 不生成 dtbo（见 Kernel 段），因此不定义 BOARD_INCLUDE_RECOVERY_DTBO：
+# build/make 用 `ifdef` 判断，赋 false 也会成立，导致 mkbootimg 收到空的
+# --recovery_dtbo 参数而报错。
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true

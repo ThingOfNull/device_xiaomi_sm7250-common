@@ -320,13 +320,18 @@ PRODUCT_PACKAGES += \
 # upstream. Its AIDL successor is vendor.lineage.livedisplay-service.sdm
 # (IPictureAdjustment/IDisplayModes via libsdm-disp-vndapis.so).
 # The sysfs service provides ISunlightEnhancement via the kernel hbm node.
-PRODUCT_PACKAGES += \
-    vendor.lineage.livedisplay-service.sdm \
-    vendor.lineage.livedisplay-service.sysfs
+# [mainline-73] 这两个服务在 7.3 内核上段错误，wifi9-12 注入链里删除其 VINTF
+# XML 并 disabled rc；这里等价地不安装（PRODUCT_PACKAGES 的 inherit 标记在
+# 其他 makefile 里无法 filter-out，只能从源头列表移除）。
+# PRODUCT_PACKAGES += \
+#     vendor.lineage.livedisplay-service.sdm \
+#     vendor.lineage.livedisplay-service.sysfs
 
 # Lineage Health
-PRODUCT_PACKAGES += \
-    vendor.lineage.health-service.default
+# [mainline-73] 同上游需求：缺 4.19 充电控制 provider 时该服务令 system_server
+# NPE，注入链里已 disabled；这里不安装。
+# PRODUCT_PACKAGES += \
+#     vendor.lineage.health-service.default
 
 # Logging
 SPAMMY_LOG_TAGS := \
