@@ -24,8 +24,13 @@
      upstream q6asm/q6routing topology and audio.primary.lito cannot drive it.
      This config matches the tinyalsa HAL in device/xiaomi/vangogh/audio-hal
      (legacy audio_hw_device API 2.0, loaded through the AOSP HIDL 7.0
-     adapter), exposing PCM 16-bit / 48000 Hz / stereo to the CS35L41
-     speaker.
+     adapter):
+       - playback: PCM 16-bit / 48000 Hz / stereo to the CS35L41 speaker,
+         WCD9385 earpiece or wired headphones (routing per output device),
+       - capture: PCM 16-bit / 16000 Hz / mono from the built-in mic,
+       - CS calls: the HAL owns the VoiceMMode1 frontend while
+         set_mode(AUDIO_MODE_IN_CALL) is active; Telephony Tx/Rx expose the
+         voice uplink/downlink device ports for the policy.
 
      halVersion is 2.0 because the legacy HAL is wrapped by
      android.hardware.audio@7.0-impl; AudioPolicyManager takes the AIDL-only
@@ -38,7 +43,11 @@
     <modules>
         <module name="primary" halVersion="2.0">
             <attachedDevices>
+                <item>Earpiece</item>
                 <item>Speaker</item>
+                <item>Telephony Tx</item>
+                <item>Built-In Mic</item>
+                <item>Telephony Rx</item>
             </attachedDevices>
             <defaultOutputDevice>Speaker</defaultOutputDevice>
 
@@ -55,20 +64,85 @@
                              samplingRates="48000"
                              channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
                 </mixPort>
+                <mixPort name="voice_tx" role="source">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="8000 16000 48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_MONO AUDIO_CHANNEL_OUT_STEREO"/>
+                </mixPort>
+
+                <mixPort name="primary input" role="sink">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="16000"
+                             channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+                </mixPort>
+                <mixPort name="voice_rx" role="sink">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="8000 16000 48000"
+                             channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+                </mixPort>
             </mixPorts>
 
             <devicePorts>
+                <devicePort tagName="Earpiece" role="sink"
+                            type="AUDIO_DEVICE_OUT_EARPIECE" address="">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+                </devicePort>
                 <devicePort tagName="Speaker" role="sink"
                             type="AUDIO_DEVICE_OUT_SPEAKER" address="">
                     <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
                              samplingRates="48000"
                              channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
                 </devicePort>
+                <devicePort tagName="Wired Headset" role="sink"
+                            type="AUDIO_DEVICE_OUT_WIRED_HEADSET" address="">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+                </devicePort>
+                <devicePort tagName="Wired Headphones" role="sink"
+                            type="AUDIO_DEVICE_OUT_WIRED_HEADPHONE" address="">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="48000"
+                             channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+                </devicePort>
+                <devicePort tagName="Telephony Tx" role="sink"
+                            type="AUDIO_DEVICE_OUT_TELEPHONY_TX">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="8000 16000"
+                             channelMasks="AUDIO_CHANNEL_OUT_MONO AUDIO_CHANNEL_OUT_STEREO"/>
+                </devicePort>
+
+                <devicePort tagName="Built-In Mic" role="source"
+                            type="AUDIO_DEVICE_IN_BUILTIN_MIC">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="16000"
+                             channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+                </devicePort>
+                <devicePort tagName="Telephony Rx" role="source"
+                            type="AUDIO_DEVICE_IN_TELEPHONY_RX">
+                    <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                             samplingRates="8000 16000 48000"
+                             channelMasks="AUDIO_CHANNEL_IN_MONO"/>
+                </devicePort>
             </devicePorts>
 
             <routes>
+                <route type="mix" sink="Earpiece"
+                       sources="primary output,deep_buffer"/>
                 <route type="mix" sink="Speaker"
                        sources="primary output,deep_buffer"/>
+                <route type="mix" sink="Wired Headset"
+                       sources="primary output,deep_buffer"/>
+                <route type="mix" sink="Wired Headphones"
+                       sources="primary output,deep_buffer"/>
+                <route type="mix" sink="Telephony Tx"
+                       sources="voice_tx"/>
+                <route type="mix" sink="voice_rx"
+                       sources="Telephony Rx"/>
+                <route type="mix" sink="primary input"
+                       sources="Built-In Mic"/>
             </routes>
         </module>
 
