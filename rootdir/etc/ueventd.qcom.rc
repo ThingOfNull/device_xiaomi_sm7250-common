@@ -136,6 +136,12 @@ firmware_directories /vendor/firmware_mnt/image/
 /dev/cvp*                 0660   system     camera
 /dev/media*               0660   system     camera
 /dev/v4l-subdev*          0660   system     camera
+# 7.3: dma-buf heaps used by the libcamera HAL (DmaBufAllocator opens O_RDWR;
+# the provider runs as cameraserver, group camera).  Kernel default is 0440
+# system:system, which is why these need an explicit rule.
+/dev/dma_heap/system      0660   system     camera
+/dev/dma_heap/reserved    0660   system     camera
+/dev/dma_heap/linux,cma   0660   system     camera
 /dev/qseecom              0660   system     drmrpc
 /dev/qce                  0660   system     drmrpc
 /dev/smcinvoke            0660   system     drmrpc
