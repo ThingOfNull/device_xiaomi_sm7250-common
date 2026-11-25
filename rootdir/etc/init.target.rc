@@ -185,11 +185,17 @@ service vendor.pd_mapper /vendor/bin/pd-mapper
     group system
 
 #Peripheral manager
+# [mainline-73] Disabled: pm-service exits 255 immediately on the 7.3 mainline
+# kernel ("Failed to get system information") because the QTI msm_subsys sysfs
+# bus and /sys/power/wake_lock it depends on do not exist upstream. pm-proxy
+# follows because the init.svc.vendor.per_mgr=running trigger below never fires.
+# See TECH_DEBT.md.
 service vendor.per_mgr /vendor/bin/pm-service
     class core
     user system
     group system
     ioprio rt 4
+    disabled
 
 service vendor.per_proxy /vendor/bin/pm-proxy
     class core
