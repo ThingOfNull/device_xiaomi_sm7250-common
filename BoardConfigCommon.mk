@@ -120,29 +120,26 @@ DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest.xml
 # 下面这行保留给 recovery 模块使用，不影响 Soong。
 TARGET_RECOVERY_DEVICE_MODULES ?= init_xiaomi_lito
 
-# Kernel
-# [mainline-73] 7.3 主线内核：使用预编译 Image 与预编译 DTB，不再从
-# kernel/xiaomi/sm7250-510 源码编译。产物取 kernel_xiaomi_sm7250 的
-# mainline-7.3-debug 分支（7.3.0-rc6-vangogh-r7+）；源提交与打包流程见 prebuilt-73/。
-# 7.3 下 dtbo 分区必须保持擦除（4.19 dtbo overlay 会被 ABL 拒绝），本分支不生成 dtbo。
+# Kernel: mainline Linux 7.3 from ThingOfNull/android_kernel_xiaomi_sm7250,
+# branch mainline-7.3-debug, built separately with vangogh_defconfig. Put the
+# Image and the DTB (with /chosen/bootargs injected, see dtb-bootargs.txt) in
+# VANGOGH_73_KERNEL_DIR before building. The dtbo partition must stay erased
+# on 7.3 (the bootloader rejects the 4.19 overlay), so no dtbo is generated.
+VANGOGH_73_KERNEL_DIR ?= $(COMMON_PATH)/prebuilt-73
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_IMAGE_NAME := Image
 BOARD_KERNEL_PAGESIZE := 4096
 BOARD_KERNEL_SEPARATED_DTBO := false
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
-TARGET_PREBUILT_KERNEL := $(COMMON_PATH)/prebuilt-73/Image
-BOARD_PREBUILT_DTBIMAGE_DIR := $(COMMON_PATH)/prebuilt-73
-# TARGET_KERNEL_SOURCE 仅用于 soong 的 generated_kernel_includes
-# （qcom-caf HAL 的 UAPI headers，执行 `make headers_install`）；内核本体仍用
-# prebuilt-73/Image。保持与迁移前相同的 5.10 源码作为头文件来源，使 vendor 内
-# 编译出的 HAL 与 vendor-l23-wifi17.img 二进制可比。TARGET_FORCE_PREBUILT_KERNEL
-# 让 kernel.mk 走 KERNEL_BIN := $(TARGET_PREBUILT_KERNEL) 分支，不编译内核。
-TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250-510
-TARGET_KERNEL_CONFIG := vendor/vangogh_510_defconfig
+TARGET_PREBUILT_KERNEL := $(VANGOGH_73_KERNEL_DIR)/Image
+BOARD_PREBUILT_DTBIMAGE_DIR := $(VANGOGH_73_KERNEL_DIR)
+# The kernel source only provides the UAPI headers (make headers_install) for
+# generated_kernel_includes; the kernel itself comes from TARGET_PREBUILT_KERNEL.
+TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250
+TARGET_KERNEL_CONFIG := vangogh_defconfig
 TARGET_FORCE_PREBUILT_KERNEL := true
-# 预编译内核下若 TARGET_KERNEL_SOURCE 为空，TARGET_KERNEL_VERSION 会退化成 "."，
-# 导致 kernel.mk 的 is-version-greater-or-equal 用空参数调用 math_max
-# （"Argument missing"）。这里显式给出真实内核版本。
+# With a prebuilt kernel TARGET_KERNEL_VERSION would otherwise resolve to "."
+# and break the version comparisons in kernel.mk.
 TARGET_KERNEL_VERSION := 7.3
 
 BOARD_BOOT_HEADER_VERSION := 2
