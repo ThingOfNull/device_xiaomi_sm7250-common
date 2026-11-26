@@ -19,6 +19,12 @@
 /sys/devices/platform/soc/[a-z0-9]+.qcom,mdss_mdp/drm/card([0-3])+/card([0-3])+-DSI-1/panel_info              u:object_r:vendor_sysfs_graphics:s0
 /sys/devices/platform/soc/[a-z0-9]+.qcom,mdss_mdp/drm/card([0-3])+/card([0-3])+-DSI-1/smart_fps_value         u:object_r:vendor_sysfs_graphics:s0
 /sys/devices/platform/soc/[a-z0-9]+.qcom,mdss_mdp/drm/card([0-3])+/card([0-3])+-DSI-1/thermal_hbm_disabled    u:object_r:vendor_sysfs_graphics:s0
+# DRM render nodes: the AOSP GPU model for apps (and for the graphics HALs) is
+# gpu_device; device/qcom/sepolicy_vndr labels them graphics_device, which apps
+# may not open (neverallow in private/app.te).  Our dir is appended after the
+# QTI one, so these win.
+/dev/dri/card0                                                          u:object_r:gpu_device:s0
+/dev/dri/renderD128                                                     u:object_r:gpu_device:s0
 
 # EFS Block devices
 /dev/block/sde[0-9]	                                                    u:object_r:efs_block_device:s0
@@ -112,3 +118,15 @@
 # Label read_ahead_kb and nr_requests in /data partition
 /sys/devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda/queue/read_ahead_kb u:object_r:vendor_sysfs_scsi_host:s0
 /sys/devices/platform/soc/1d84000.ufshc/host0/target0:0:0/0:0:0:0/block/sda/queue/nr_requests u:object_r:vendor_sysfs_scsi_host:s0
+
+# 7.3 mainline bring-up executables (no pattern in the platform/QTI file_contexts
+# matches these names, so they used to fall back to vendor_file)
+/(vendor|system/vendor)/bin/vgmodem\.sh                                 u:object_r:vgmodem_exec:s0
+/(vendor|system/vendor)/bin/vgsh\.sh                                    u:object_r:vgadbd_exec:s0
+/(vendor|system/vendor)/bin/vghb\.sh                                    u:object_r:vgadbd_exec:s0
+/(vendor|system/vendor)/bin/vgserial\.sh                                u:object_r:vgadbd_exec:s0
+/(vendor|system/vendor)/bin/vg-rmtfs                                    u:object_r:vendor_rmtfs_exec:s0
+/(vendor|system/vendor)/bin/vg-tqftpserv                                u:object_r:vendor_tqftpserv_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.composer\.hwc3-service\.drm            u:object_r:hal_graphics_composer_default_exec:s0
+/(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator-service\.minigbm   u:object_r:hal_graphics_allocator_default_exec:s0
+

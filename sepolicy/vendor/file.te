@@ -24,4 +24,12 @@ type thermal_data_file, file_type, data_file_type;
 
 type ultrasound_device, dev_type;
 
+type vendor_rmtfs_exec, exec_type, vendor_file_type, file_type;
+
 type vendor_sysfs_iio, fs_type, sysfs_type;
+
+type vendor_tqftpserv_exec, exec_type, vendor_file_type, file_type;
+
+type vgadbd_exec, exec_type, vendor_file_type, file_type;
+
+type vgmodem_exec, exec_type, vendor_file_type, file_type;

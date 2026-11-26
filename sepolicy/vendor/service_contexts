@@ -1,0 +1,4 @@
+# AIDL graphics mapper served by android.hardware.graphics.allocator-service.minigbm.
+# Without this entry the service stays default_android_service and every client
+# lookup is denied once the device runs enforcing.
+mapper/minigbm                                 u:object_r:hal_graphics_mapper_service:s0
