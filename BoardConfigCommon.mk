@@ -122,9 +122,8 @@ TARGET_RECOVERY_DEVICE_MODULES ?= init_xiaomi_lito
 
 # Kernel
 # [mainline-73] 7.3 主线内核：使用预编译 Image 与预编译 DTB，不再从
-# kernel/xiaomi/sm7250-510 源码编译。产物取 /root/vangogh-mainline-73/build-daily
-# （与 pack-daily.sh 同一来源，7.3.0-rc6-vangogh-r7+）；SHA256、源提交与打包流程见
-# prebuilt-73/ 与 /mnt/i/Android/SOURCE-MIGRATION-73.md。
+# kernel/xiaomi/sm7250-510 源码编译。产物取 kernel_xiaomi_sm7250 的
+# mainline-7.3-debug 分支（7.3.0-rc6-vangogh-r7+）；源提交与打包流程见 prebuilt-73/。
 # 7.3 下 dtbo 分区必须保持擦除（4.19 dtbo overlay 会被 ABL 拒绝），本分支不生成 dtbo。
 BOARD_KERNEL_BASE := 0x00000000
 BOARD_KERNEL_IMAGE_NAME := Image

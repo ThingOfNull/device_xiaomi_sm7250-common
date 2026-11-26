@@ -9,7 +9,7 @@ run **LineageOS 23.2 (Android 16)** on the **4.19 vendor kernel**.
 - `main` mirrors it.
 - `mainline-73` — Android 16 (LineageOS 23.2) + 7.3 mainline kernel（预编译
   `prebuilt-73/`，不生成 dtbo）。本分支把原先 vendor.img debugfs 注入链收回
-  源码，逐项对照与原脚本见 `/mnt/i/Android/SOURCE-MIGRATION-73.md`。
+  源码。
 
 Related repositories:
 
