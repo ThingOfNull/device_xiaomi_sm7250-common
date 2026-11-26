@@ -165,10 +165,10 @@ PRODUCT_PACKAGES += \
     disable_configstore
 
 # Consumer IR
-# [vangogh bring-up] 2026-04-28 已补全 consumerir.default.so（从 MIUI V13.0.9.0.SJVCNXM
-# factory vendor.img 提取到 proprietary/vendor/lib64/hw/consumerir.default.so）。
-# @1.0-service 上电后不再 crash, RescueParty 不再触发。
-# 如果再次移除，注意同步 manifest.xml 中 android.hardware.ir 的 <hal> 声明。
+# Consumer IR: the consumerir.default.so blob (extracted from the vendor image)
+# is shipped so the android.hardware.ir@1.0 service starts without crashing and
+# RescueParty is not triggered. If the blob is removed again, also drop the
+# android.hardware.ir <hal> declaration from manifest.xml.
 PRODUCT_PACKAGES += \
     android.hardware.ir@1.0-impl \
     android.hardware.ir@1.0-service
@@ -320,16 +320,17 @@ PRODUCT_PACKAGES += \
 # upstream. Its AIDL successor is vendor.lineage.livedisplay-service.sdm
 # (IPictureAdjustment/IDisplayModes via libsdm-disp-vndapis.so).
 # The sysfs service provides ISunlightEnhancement via the kernel hbm node.
-# [mainline-73] 这两个服务在 7.3 内核上段错误，wifi9-12 注入链里删除其 VINTF
-# XML 并 disabled rc；这里等价地不安装（PRODUCT_PACKAGES 的 inherit 标记在
-# 其他 makefile 里无法 filter-out，只能从源头列表移除）。
+# [mainline-73] These two services segfault on the 7.3 kernel, so they are not
+# installed here (their VINTF XML and rc are dropped accordingly). The inherit
+# marker in PRODUCT_PACKAGES cannot be filtered out from another makefile, so
+# they must be removed from the source list.
 # PRODUCT_PACKAGES += \
 #     vendor.lineage.livedisplay-service.sdm \
 #     vendor.lineage.livedisplay-service.sysfs
 
 # Lineage Health
-# [mainline-73] 同上游需求：缺 4.19 充电控制 provider 时该服务令 system_server
-# NPE，注入链里已 disabled；这里不安装。
+# [mainline-73] Without the 4.19 charging-control provider this service makes
+# system_server crash with an NPE, so it is not installed here.
 # PRODUCT_PACKAGES += \
 #     vendor.lineage.health-service.default
 
@@ -514,8 +515,8 @@ PRODUCT_PACKAGES += \
     libpiex_shim
 
 # Soong namespaces
-# [lineage-23.2 迁移] bootable/deprecated-ota 在 lineage-23.2 base 里没有 Android.bp，
-# 它不再是一个 Soong namespace，从这里移除。
+# [lineage-23.2 migration] bootable/deprecated-ota has no Android.bp in the
+# lineage-23.2 base and is no longer a Soong namespace, so it is removed here.
 PRODUCT_SOONG_NAMESPACES += \
     $(LOCAL_PATH) \
     hardware/qcom-caf/wlan \

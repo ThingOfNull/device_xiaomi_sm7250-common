@@ -244,10 +244,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 drm.service.enabled=true
 
 # Encryption
-# [vangogh bring-up DEBUG Round-A] 对齐 LineageOS 官方 davinci (SM6150):
-#   ro.crypto.volume.options=::v2  —— 冒号前后留空让 vold 根据 HAL 能力自动协商算法
-#   （原来硬编码成 aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized，
-#    与 fstab 的 fileencryption 行可能冲突，且无法在 HAL 不支持时 fallback）
+# Match upstream LineageOS davinci (SM6150): ro.crypto.volume.options=::v2
+# leaves the algorithm unset so vold negotiates it from the HAL capabilities.
+# (Hardcoding aes-256-xts:aes-256-cts:v2+inlinecrypt_optimized can conflict with
+# the fstab fileencryption line and leaves no fallback when the HAL lacks it.)
 PRODUCT_VENDOR_PROPERTIES += \
 ro.crypto.dm_default_key.options_format.version=2 \
 ro.crypto.volume.metadata.method=dm-default-key \

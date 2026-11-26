@@ -41,20 +41,10 @@ product                                                 /product               e
 vendor                                                  /vendor                ext4    ro,barrier=1,discard                                 wait,avb=vbmeta,logical,first_stage_mount
 odm                                                     /odm                   ext4    ro,barrier=1,discard                                 wait,avb,logical,first_stage_mount
 /dev/block/by-name/metadata                             /metadata              ext4    noatime,nosuid,nodev,discard,data=journal,commit=1   wait,check,formattable,first_stage_mount,metadata_csum
-# [vangogh bring-up DEBUG Round-B] /data 加密参数（关键修正！）
-# 证据链：
-#   - vangogh vendor 只有 android.hardware.keymaster@4.0-service-qti
-#   - keymaster @4.0 HAL 不支持 Tag::STORAGE_KEY（那是 @4.1 才加的 tag）
-#   - 所以 wrappedkey_v0 在 vangogh 上不工作！
-#   - 对比：davinci (SM6150) vendor 是 @4.1，才能用 wrappedkey_v0
-# 
-# 修正方案：保留 metadata encryption + FBE，但不用 wrappedkey_v0
-#   - fileencryption=...v2+inlinecrypt_optimized  (去掉 +wrappedkey_v0)
-#   - metadata_encryption=aes-256-xts   (不带 :wrappedkey_v0)
-#   - 这样 keystore2 会用 raw AES key + keymaster @4.0 包裹，完全 @4.0 兼容
-# [mainline-73] 7.3 内核没有可用的 keymaster/metadata 加密链路，/data 按明文 f2fs
-# 挂载（与 vendor-l23-wifi9..17 注入链一致：去掉 fileencryption/metadata_encryption/
-# keydirectory）。注意：已加密 /data 的设备必须先格式化 userdata 才能启动。
+# [mainline-73] The 7.3 kernel has no usable keymaster / metadata encryption
+# chain, so /data is mounted as plain (unencrypted) f2fs: fileencryption,
+# metadata_encryption and keydirectory are intentionally omitted. A device whose
+# /data was already encrypted must have userdata formatted before it can boot.
 /dev/block/bootdevice/by-name/userdata                  /data                  f2fs    noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065,fsync_mode=nobarrier,inlinecrypt    latemount,wait,check,formattable,quota,reservedsize=128M,sysfs_path=/sys/devices/platform/soc/1d84000.ufshc,checkpoint=fs
 /dev/block/bootdevice/by-name/cache                     /cache                 ext4    nosuid,noatime,nodev,barrier=1                       wait
 /dev/block/bootdevice/by-name/persist                   /mnt/vendor/persist    ext4    noatime,nosuid,nodev,barrier=1                       wait

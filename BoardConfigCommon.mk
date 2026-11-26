@@ -45,9 +45,9 @@ TARGET_BOOTLOADER_BOARD_NAME := lito
 TARGET_NO_BOOTLOADER := true
 
 # Camera
-# [lineage-23.2 迁移] TARGET_CAMERA_OVERRIDE_FORMAT_FROM_RESERVED 已被
-# vendor/lineage/config/BoardConfigSoong.mk 强制报错；camera HAL 的 select
-# 分支用 true/default，必须用 _bool 版本。
+# [lineage-23.2 migration] TARGET_CAMERA_OVERRIDE_FORMAT_FROM_RESERVED is now a
+# hard error in vendor/lineage/config/BoardConfigSoong.mk; the camera HAL select
+# branch uses true/default, so the _bool variant must be used.
 $(call soong_config_set_bool,camera,override_format_from_reserved,true)
 TARGET_USES_YCRCB_CAMERA_ENCODE := true
 
@@ -92,9 +92,9 @@ SOONG_CONFIG_XIAOMI_LITO_FINGERPRINT := FOD
 SOONG_CONFIG_XIAOMI_LITO_FINGERPRINT_FOD ?= false
 ifeq ($(TARGET_HAS_UDFPS),true)
 SOONG_CONFIG_XIAOMI_LITO_FINGERPRINT_FOD := true
-# [lineage-23.2 迁移] TARGET_SURFACEFLINGER_UDFPS_LIB 已被强制报错；
-# frameworks/native .../Android.bp 的 select 分支用 any @ flag_val / default，
-# 所以用 string 版本的 soong_config_set（非 _bool）。
+# [lineage-23.2 migration] TARGET_SURFACEFLINGER_UDFPS_LIB is now a hard error;
+# the frameworks/native .../Android.bp select branch uses any @ flag_val /
+# default, so the string variant of soong_config_set is used (not _bool).
 $(call soong_config_set,surfaceflinger,udfps_lib,//hardware/xiaomi:libudfps_extension.xiaomi)
 endif
 
@@ -102,9 +102,9 @@ endif
 BOARD_HAVE_QCOM_FM := true
 
 # HIDL
-# [lineage-23.2 迁移] vendor/lineage/config/device_framework_matrix.xml 在
-# lineage-23.2 base 里已不存在，改用本地 lineage_framework_matrix.xml
-# （内容由 patch 11 基于 vendor/lineage 老版本提取）。
+# [lineage-23.2 migration] vendor/lineage/config/device_framework_matrix.xml no
+# longer exists in the lineage-23.2 base, so a local lineage_framework_matrix.xml
+# (based on the older vendor/lineage copy) is used instead.
 DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += \
     $(COMMON_PATH)/framework_compatibility_matrix.xml \
     $(COMMON_PATH)/lineage_framework_matrix.xml
@@ -112,12 +112,14 @@ DEVICE_MATRIX_FILE += $(COMMON_PATH)/compatibility_matrix.xml
 DEVICE_MANIFEST_FILE += $(COMMON_PATH)/manifest.xml
 
 # Init
-# [lineage-23.2 迁移] TARGET_INIT_VENDOR_LIB 已被强制报错。
-# system/core/init/Android.bp 的 select 用 any @ flag_val / default，用 string 版本。
-# 注意：device 层（vangogh / monet）自己的 BoardConfig.mk 会用同样的 namespace 覆盖
-# 成自己的 init_xiaomi_<device>，所以 common 这里只给个回退用途的默认值是没必要的
-# （Soong namespace 后设优先）。照 monet 写法，common 不再提供默认。
-# 下面这行保留给 recovery 模块使用，不影响 Soong。
+# [lineage-23.2 migration] TARGET_INIT_VENDOR_LIB is now a hard error. The
+# system/core/init/Android.bp select uses any @ flag_val / default, so the
+# string variant is used.
+# Note: the device-level BoardConfig.mk (vangogh / monet) overrides the same
+# namespace with its own init_xiaomi_<device>, so a fallback default here in
+# common is unnecessary (a later Soong namespace setting wins). Following monet,
+# common no longer provides a default.
+# The line below is kept for the recovery module and does not affect Soong.
 TARGET_RECOVERY_DEVICE_MODULES ?= init_xiaomi_lito
 
 # Kernel: mainline Linux 7.3 from ThingOfNull/android_kernel_xiaomi_sm7250,
@@ -143,29 +145,31 @@ TARGET_FORCE_PREBUILT_KERNEL := true
 TARGET_KERNEL_VERSION := 7.3
 
 BOARD_BOOT_HEADER_VERSION := 2
-# 与 pack-daily.sh 用的 H2 mkbootimg 参数逐项一致（h2-mkbootimg-args.txt）：
-# Lineage mkbootimg 默认 ramdisk_offset=0x01000000、dtb_offset=0x01f00000，
-# 与 H2 实测镜像不同，必须显式覆盖。
+# Match the working H2 mkbootimg offsets. Lineage mkbootimg defaults to
+# ramdisk_offset=0x01000000 and dtb_offset=0x01f00000, which differ from the
+# reference image, so they must be overridden explicitly.
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION)
 BOARD_MKBOOTIMG_ARGS += --kernel_offset 0x00008000 --ramdisk_offset 0x03100000
 BOARD_MKBOOTIMG_ARGS += --second_offset 0x00000000 --tags_offset 0x00000100
 BOARD_MKBOOTIMG_ARGS += --dtb_offset 0x0000000003300000
 
 # ----------------------------------------------------------------------------
-# Kernel cmdline = pack-daily.sh 使用的 H2 boot-header cmdline（必须 <512 字节：
-# vangogh LK 只转发 boot-header 主 cmdline 的前 512 字节）。完整参数（含
-# ramoops_memreserve、ttyGS0、vg.beacon、vangogh.asidoff 等）走 DTB
-# /chosen/bootargs，已注入 prebuilt-73/sm7250-xiaomi-vangogh-usbserial.dtb，
-# 原文见 prebuilt-73/dtb-bootargs.txt。两处必须一起改动，否则与 pack-daily 产物不一致。
+# Kernel cmdline carried in the boot header (must stay under 512 bytes: the
+# vangogh LK only forwards the first 512 bytes of the boot-header main cmdline).
+# Additional parameters (ramoops_memreserve, ttyGS0, vangogh.asidoff, etc.) go
+# through the DTB /chosen/bootargs, which is already injected into
+# prebuilt-73/sm7250-xiaomi-vangogh-usbserial.dtb; the source text is in
+# prebuilt-73/dtb-bootargs.txt. Keep both places in sync or the image will not
+# match the prebuilt.
 # ----------------------------------------------------------------------------
 BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200n8 panic=5 log_buf_len=4M androidboot.selinux=permissive androidboot.fstab_suffix=qcom androidboot.hardware=qcom cma=384M firmware_class.path=/vendor/firmware_mnt/image vangogh.hb=30 vangogh.reboot=300 vangogh.dump=1000,500 vangogh.runs=3000 vangogh.safereset=1 vangogh.nobarkpanic=1 printk.devkmsg=on kpti=off cgroup.memory=nokmem,nosocket msm.a620_ifpc=0 msm.enable_preemption=0 androidboot.init_fatal_reboot_target=recovery androidboot.init_log_severity=debug
 
 # Lineage Health
-# [lineage-23.2 迁移] TARGET_HEALTH_CHARGING_CONTROL_SUPPORTS_BYPASS 已被强制报错。
-# hardware/lineage/interfaces/health/aidl/default/Android.bp 的 select 分支为
-# true/false/default，必须用 _bool 版本。
+# [lineage-23.2 migration] TARGET_HEALTH_CHARGING_CONTROL_SUPPORTS_BYPASS is now
+# a hard error. The hardware/lineage/interfaces/health/aidl/default/Android.bp
+# select branch is true/false/default, so the _bool variant must be used.
 $(call soong_config_set_bool,lineage_health,charging_control_supports_bypass,false)
-# 5.10 bring-up: no verified writable charging control node; report unsupported.
+# No verified writable charging control node; report unsupported.
 $(call soong_config_set_bool,lineage_health,charging_control_supports_toggle,false)
 
 # Media
@@ -210,9 +214,10 @@ TARGET_VENDOR_PROP += $(COMMON_PATH)/vendor.prop
 # Recovery
 TARGET_RECOVERY_FSTAB := $(COMMON_PATH)/rootdir/etc/fstab.qcom
 BOARD_INCLUDE_DTB_IN_BOOTIMG := true
-# 7.3 不生成 dtbo（见 Kernel 段），因此不定义 BOARD_INCLUDE_RECOVERY_DTBO：
-# build/make 用 `ifdef` 判断，赋 false 也会成立，导致 mkbootimg 收到空的
-# --recovery_dtbo 参数而报错。
+# 7.3 does not generate a dtbo (see the Kernel section), so
+# BOARD_INCLUDE_RECOVERY_DTBO is left undefined: build/make tests it with
+# `ifdef`, and even a false value would be true, making mkbootimg fail on an
+# empty --recovery_dtbo argument.
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
