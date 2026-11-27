@@ -19,12 +19,14 @@
 /sys/devices/platform/soc/[a-z0-9]+.qcom,mdss_mdp/drm/card([0-3])+/card([0-3])+-DSI-1/panel_info              u:object_r:vendor_sysfs_graphics:s0
 /sys/devices/platform/soc/[a-z0-9]+.qcom,mdss_mdp/drm/card([0-3])+/card([0-3])+-DSI-1/smart_fps_value         u:object_r:vendor_sysfs_graphics:s0
 /sys/devices/platform/soc/[a-z0-9]+.qcom,mdss_mdp/drm/card([0-3])+/card([0-3])+-DSI-1/thermal_hbm_disabled    u:object_r:vendor_sysfs_graphics:s0
-# DRM render nodes: the AOSP GPU model for apps (and for the graphics HALs) is
-# gpu_device; device/qcom/sepolicy_vndr labels them graphics_device, which apps
-# may not open (neverallow in private/app.te).  Our dir is appended after the
-# QTI one, so these win.
-/dev/dri/card0                                                          u:object_r:gpu_device:s0
-/dev/dri/renderD128                                                     u:object_r:gpu_device:s0
+# DRM nodes /dev/dri/card0 and renderD128 are labelled gpu_device by
+# device/qcom/sepolicy_vndr/legacy-um/generic/vendor/common/file_contexts
+# ("graphics device" block). Keeping the two specs here as well makes the
+# file_contexts merge abort with "Multiple same specifications for
+# /dev/dri/card0" (verify: m file_contexts_bin_gen, m11). Because that QTI
+# directory is not under version control it is overwritten by repo sync; if a
+# sync drops the gpu_device label there, re-add these two lines here and delete
+# the duplicate in the QTI copy, otherwise apps lose access to the render node.
 
 # EFS Block devices
 /dev/block/sde[0-9]	                                                    u:object_r:efs_block_device:s0
@@ -135,11 +137,11 @@
 /(vendor|system/vendor)/bin/vgmodem\.sh                                 u:object_r:vgmodem_exec:s0
 /(vendor|system/vendor)/bin/vg-rmtfs                                    u:object_r:vendor_rmtfs_exec:s0
 /(vendor|system/vendor)/bin/vg-tqftpserv                                u:object_r:vendor_tqftpserv_exec:s0
-# QTI's vendor_modprobe.te executes the vendor copy of toybox and the platform
-# defines vendor_toolbox_exec for exactly that (system/sepolicy/public/
-# vendor_toolbox.te), but no rule matched /vendor/bin/toolbox, so the file fell
-# back to vendor_file and the entrypoint check failed (observed AVC).
-/(vendor|system/vendor)/bin/toolbox                                     u:object_r:vendor_toolbox_exec:s0
+# QTI's vendor_modprobe.te executes the vendor copy of toybox, labelled
+# vendor_toolbox_exec by system/sepolicy/private/file_contexts:428. Do not add
+# another spec for this path here: the file_contexts merge aborts with
+# "Multiple same specifications for /(vendor|system/vendor)/bin/toolbox"
+# (verify: m file_contexts_bin_gen, m12).
 /(vendor|system/vendor)/bin/hw/android\.hardware\.composer\.hwc3-service\.drm            u:object_r:hal_graphics_composer_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator-service\.minigbm   u:object_r:hal_graphics_allocator_default_exec:s0
 
