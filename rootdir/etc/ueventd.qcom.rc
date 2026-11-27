@@ -514,3 +514,10 @@ firmware_directories /vendor/firmware_mnt/image/
 /sys/devices/platform/soc/*.i2c/i2c-*/*-*/iio:device*   in_temp_raw                     0664    system  system
 /sys/devices/platform/soc/*.i2c/i2c-*/*-*/iio:device*   in_temp_scale                   0664    system  system
 /sys/devices/platform/soc/*.i2c/i2c-*/*-*/iio:device*   in_temp_scale_available         0664    system  system
+
+# [mainline-73] Elliptic Labs ultrasound proximity sensor (7.3 mainline).
+# The kernel elliptic driver registers these under class "chardev" with
+# 0600 root; the sensors HAL needs them read/write.
+/dev/elliptic0                   0660   system     system
+/dev/elliptic_us_io              0660   system     system
+/dev/elliptic_us_ctrl_io         0660   system     system
