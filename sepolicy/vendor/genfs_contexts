@@ -38,6 +38,10 @@ genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-05/c440000.q
 genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-05/c440000.qcom,spmi:qcom,pm6150l@5:qcom,leds@d300/leds/led:torch_1/brightness              u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-05/c440000.qcom,spmi:qcom,pm6150l@5:qcom,leds@d300/leds/led:switch_0/brightness             u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/platform/soc/c440000.qcom,spmi/spmi-0/spmi0-05/c440000.qcom,spmi:qcom,pm6150l@5:qcom,leds@d300/leds/led:switch_1/brightness             u:object_r:sysfs_leds:s0
+# mainline 7.3 leds-qcom-flash: SID5 pmic@5 led-controller@d300 exposes the
+# merged white flash LED used for camera torch mode (subject to chown in
+# vgmodem.sh).  The real devices path differs from the 4.19 QPNP LED driver.
+genfscon sysfs /devices/platform/soc/c440000.spmi/spmi-0/0-05/c440000.spmi:pmic@5:led-controller@d300/leds                      u:object_r:sysfs_leds:s0
 
 # SSR
 genfscon sysfs /devices/platform/soc/4080000.qcom,mss/subsys0/restart_level      u:object_r:sysfs_ssr_toggle:s0

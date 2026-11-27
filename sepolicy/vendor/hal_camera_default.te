@@ -20,3 +20,12 @@ allow hal_camera_default proc_stat:file { open };
 
 allow hal_camera_default public_adsprpcd_file:file r_file_perms;
 allow hal_camera_default vendor_xdsp_device:chr_file r_file_perms;
+
+# Torch mode: the camera HAL writes the LED class flash brightness node
+# (/sys/class/leds/white:flash/brightness on vangogh, genfscon sysfs_leds).
+# DAC access is granted by the chown system:camera + chmod 0660 in
+# vgmodem.sh; here we grant the SELinux side.  The camera provider service
+# runs as user cameraserver with the "camera" supplementary group.
+allow hal_camera_default sysfs_leds:dir r_dir_perms;
+allow hal_camera_default sysfs_leds:file rw_file_perms;
+allow hal_camera_default sysfs_leds:lnk_file read;
