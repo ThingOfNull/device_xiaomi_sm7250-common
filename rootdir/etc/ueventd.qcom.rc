@@ -45,6 +45,8 @@ firmware_directories /vendor/firmware_mnt/image/
 /dev/ion                  0664   system     system
 /dev/membuf               0664   system     system
 /dev/rtc0                 0660   system     system
+# IR blaster (ir-spi -> LIRC); the AIDL IR service runs as system.
+/dev/lirc0                0660   system     system
 /dev/smd0                 0660   system     system
 /dev/smd4                 0660   system     system
 /dev/smd_cxm_qmi          0640   radio      radio

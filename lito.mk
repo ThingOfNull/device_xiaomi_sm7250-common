@@ -165,13 +165,12 @@ PRODUCT_PACKAGES += \
     disable_configstore
 
 # Consumer IR
-# [vangogh bring-up] 2026-04-28 已补全 consumerir.default.so（从 MIUI V13.0.9.0.SJVCNXM
-# factory vendor.img 提取到 proprietary/vendor/lib64/hw/consumerir.default.so）。
-# @1.0-service 上电后不再 crash, RescueParty 不再触发。
-# 如果再次移除，注意同步 manifest.xml 中 android.hardware.ir 的 <hal> 声明。
+# [IR 2026-11-27] 内核 ir-spi (LIRC) 提供 /dev/lirc0，由 Lineage 的 AIDL IR 服务
+# 驱动（hardware/lineage/interfaces/ir）。小米的 consumerir.default.so blob 打开的是
+# 树外字符设备 /dev/ir_spi，主线内核不会创建它，故不再使用。
+# manifest.xml 已移除 HIDL android.hardware.ir 声明；AIDL 服务自带 VINTF fragment。
 PRODUCT_PACKAGES += \
-    android.hardware.ir@1.0-impl \
-    android.hardware.ir@1.0-service
+    android.hardware.ir-service.lineage
 
 # Device-specific settings
 PRODUCT_PACKAGES += \
