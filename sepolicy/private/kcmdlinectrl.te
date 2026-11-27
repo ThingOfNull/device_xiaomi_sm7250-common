@@ -1,4 +1,8 @@
 allow kcmdlinectrl kcmdlinectrl:capability { sys_admin };
 
-# Reads /vendor/etc/fstab.qcom (observed AVC: vendor_file read denied).
-allow kcmdlinectrl vendor_file:file r_file_perms;
+# kcmdlinectrl is a platform coredomain (system/sepolicy/private/
+# kcmdlinectrl.te: `type kcmdlinectrl, domain, coredomain;`).  Treble
+# forbids a coredomain from reading /vendor files outside the explicit
+# exceptions, so `allow kcmdlinectrl vendor_file:file r_file_perms` trips
+# the domain.te neverallow and fails the policydb build.  The tool only
+# needs /proc/cmdline, which the platform policy already grants.
