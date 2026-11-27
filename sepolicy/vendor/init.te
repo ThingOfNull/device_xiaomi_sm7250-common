@@ -41,12 +41,14 @@ userdebug_or_eng(`
     # rm -rf /dev/vgadbd, the unzip of the adbd APEX payload below it, and
     # cat of /dev/vgadbd.pid + the append-only /dev/vgadb.log.
     #
-    # Temporary, userdebug-only, until the gadget setup and the adbd start move
-    # into init.rc builtins + an init service (handoff section 5.2). Remove this
-    # block in the same change; it is the reason these paths need no labels.
+    # Only the directory and symlink operations are grantable. coredomain may
+    # not touch configfs/device *files* (private/coredomain.te:167 device:{file},
+    # :224 configfs:file, init is the exempted subject), so the attribute writes
+    # under /config/usb_gadget/g1 and the APEX extraction under /dev/vgadbd are
+    # NOT granted here: that work has to move into init.rc builtins
+    # (handoff section 5.3, P2). Temporary, userdebug-only, until then.
     allow toolbox configfs:dir create_dir_perms;
-    allow toolbox configfs:{ file lnk_file } create_file_perms;
+    allow toolbox configfs:lnk_file create_file_perms;
     allow toolbox device:dir create_dir_perms;
-    allow toolbox device:file create_file_perms;
     allow toolbox device:lnk_file create_file_perms;
 ')

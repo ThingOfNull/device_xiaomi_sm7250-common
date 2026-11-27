@@ -75,14 +75,23 @@ allow vgmodem sysfs:file setattr;
 allow vgmodem sysfs_leds:file setattr;
 
 # ip link set rmnet_ipa0 up (RTM_NEWLINK over a netlink route socket).
+# create_socket_perms expands to ioctl + rw_socket_perms (public/global_macros:47,49);
+# a bare ioctl perm is ioctl{0}. Both forms trip the socket ioctl neverallows
+# (private/domain.te:644 ioctl{0}, :648 SIOCATMARK), and the netlink path needs
+# no ioctl at all, so use the no_ioctl set (public/global_macros:50).
 allow vgmodem self:capability net_admin;
-allow vgmodem self:netlink_route_socket create_socket_perms;
+allow vgmodem self:netlink_route_socket create_socket_perms_no_ioctl;
 
-# init service control and status readback: setprop ctl.restart/start/stop,
+# init service control and status readback: setprop ctl.start/stop,
 # getprop init.svc.vendor.*, getprop sys.boot_completed.
+# ctl.restart is NOT grantable from a vendor domain: ctl_restart_prop is a
+# system_internal_prop for a legacy-launch device (public/property.te:15,31
+# compatible_property_only block), and private/property.te:175-185 neverallow
+# forbids any { domain -coredomain } from reading the file or setting it via
+# property_service. ctl_start/ctl_stop are system_public_prop
+# (public/property.te:221-222), so a restart is expressed as stop + start.
 set_prop(vgmodem, ctl_start_prop)
 set_prop(vgmodem, ctl_stop_prop)
-set_prop(vgmodem, ctl_restart_prop)
 get_prop(vgmodem, vendor_default_prop)
 get_prop(vgmodem, boot_status_prop)
 
