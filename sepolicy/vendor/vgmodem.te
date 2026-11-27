@@ -52,6 +52,7 @@ allow vgmodem vendor_netmgrd_socket:sock_file unlink;
 
 # /proc: cmdline, uptime, mounts, osrelease, and /proc/asound/card0/id.
 allow vgmodem proc:file r_file_perms;
+allow vgmodem proc_uptime:file r_file_perms;
 allow vgmodem proc_asound:file r_file_perms;
 
 # sysfs: remoteproc state/coredump, the firmware_class.path parameter, and
@@ -62,6 +63,11 @@ allow vgmodem vendor_sysfs_remoteproc:file w_file_perms;
 r_dir_file(vgmodem, vendor_sysfs_firmware)
 allow vgmodem vendor_sysfs_firmware:file w_file_perms;
 allow vgmodem sysfs:dir r_dir_perms;
+# Read-only introspection of nodes that carry no vendor-specific genfscon:
+# /sys/class/rfkill/rfkill0/{soft,state}, /sys/class/bluetooth/hci0/rfkill*/,
+# /sys/bus/rpmsg/devices/*, /sys/class/udc, /sys/class/net/rmnet_ipa0.
+# Observed as AVCs from the script in the init domain; read only, no writes.
+allow vgmodem sysfs:file r_file_perms;
 # LED brightness chown/chmod. The mainline LED path is not matched by the
 # legacy sysfs_leds genfscon yet (observed label: sysfs), so both are granted
 # until the genfscon is verified on hardware (handoff section 4).

@@ -17,3 +17,36 @@ allow init hwservicemanager:binder { call transfer };
 allow init proc:file { rw_file_perms };
 # Allow init to set read_ahead_kb on /data partition
 allow init vendor_sysfs_scsi_host:file w_file_perms;
+
+# --- vangogh 7.3 mainline USB bring-up (vgserial.sh, init service `vgserial`) ---
+#
+# vgserial.sh stays in this domain: it mounts functionfs and an ext4 loop APEX
+# (neverallow(domain fs_type:filesystem mount) exempts only init/vold/apexd) and
+# execs adbd, which only init may enter (private/adbd.te:239). Moving it to a
+# dedicated domain would break both; verified on device that the exec from init
+# lands in u:r:adbd:s0 through init_daemon_domain(adbd).
+#
+# Serial console. /dev/ttyGS0 is relabelled from the generic `device` type in
+# file_contexts because of neverallow(domain device:chr_file).
+allow init tty_device:chr_file rw_file_perms;
+# Mounting functionfs over /dev/usb-ffs/adb. The first mount covers a tmpfs
+# (device) directory, a re-mount resolves into the existing functionfs root
+# (observed AVC), so both targets are needed.
+allow init { device functionfs }:dir mounton;
+
+userdebug_or_eng(`
+    # The toybox children of vgserial.sh land in the toolbox domain (init
+    # executes toolbox_exec): mkdir -p of the configfs gadget tree and of
+    # /dev/usb-ffs/adb, ln -s of the two function links and of /dev/vgsh,
+    # rm -rf /dev/vgadbd, the unzip of the adbd APEX payload below it, and
+    # cat of /dev/vgadbd.pid + the append-only /dev/vgadb.log.
+    #
+    # Temporary, userdebug-only, until the gadget setup and the adbd start move
+    # into init.rc builtins + an init service (handoff section 5.2). Remove this
+    # block in the same change; it is the reason these paths need no labels.
+    allow toolbox configfs:dir create_dir_perms;
+    allow toolbox configfs:{ file lnk_file } create_file_perms;
+    allow toolbox device:dir create_dir_perms;
+    allow toolbox device:file create_file_perms;
+    allow toolbox device:lnk_file create_file_perms;
+')

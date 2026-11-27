@@ -124,18 +124,28 @@
 
 # 7.3 mainline bring-up executables (no pattern in the platform/QTI file_contexts
 # matches these names, so they used to fall back to vendor_file)
+#
+# vgserial.sh / vgsh.sh / vghb.sh are deliberately NOT labelled here. They must
+# stay in the init domain: vgserial.sh mounts functionfs and an ext4 loop APEX
+# (neverallow(domain fs_type:filesystem mount) exempts only init/vold/apexd) and
+# then execs adbd, which may only be entered from init
+# (private/adbd.te:239). Labelling them with an exec_type would move them to a
+# domain where both operations are impossible, and adbd would lose its own
+# domain. Their init-domain needs are in init.te instead.
 /(vendor|system/vendor)/bin/vgmodem\.sh                                 u:object_r:vgmodem_exec:s0
-/(vendor|system/vendor)/bin/vgsh\.sh                                    u:object_r:vgadbd_exec:s0
-/(vendor|system/vendor)/bin/vghb\.sh                                    u:object_r:vgadbd_exec:s0
-/(vendor|system/vendor)/bin/vgserial\.sh                                u:object_r:vgadbd_exec:s0
 /(vendor|system/vendor)/bin/vg-rmtfs                                    u:object_r:vendor_rmtfs_exec:s0
 /(vendor|system/vendor)/bin/vg-tqftpserv                                u:object_r:vendor_tqftpserv_exec:s0
+# QTI's vendor_modprobe.te executes the vendor copy of toybox and the platform
+# defines vendor_toolbox_exec for exactly that (system/sepolicy/public/
+# vendor_toolbox.te), but no rule matched /vendor/bin/toolbox, so the file fell
+# back to vendor_file and the entrypoint check failed (observed AVC).
+/(vendor|system/vendor)/bin/toolbox                                     u:object_r:vendor_toolbox_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.composer\.hwc3-service\.drm            u:object_r:hal_graphics_composer_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator-service\.minigbm   u:object_r:hal_graphics_allocator_default_exec:s0
 
 # 7.3 USB gadget serial console (/dev/ttyGS0). ueventd labels it as the generic
 # `device` type, which no domain may open()/read()/write() because of
-# neverallow(domain device:chr_file). The vgadbd domain (vgsh/vgserial) needs the
+# neverallow(domain device:chr_file). vgserial.sh (init domain) needs the
 # console, so give the node a specific tty type. ttyGS0 is the ACM/ffs console of
 # the configfs gadget, not a real tty, so this does not affect other tty*
 # consumers.
@@ -149,5 +159,7 @@
 # modemst2 -> sdf3, fsg -> sdf4, fsc -> sdf5. Without a specific label they are
 # generic block_device, which neverallow(domain block_device:blk_file) forbids
 # for a dedicated domain. (4.19 used sde*; the sde[0-9] rule above is kept.)
+# Following the by-name symlinks itself needs no rule: private/domain.te:70
+# grants every domain lnk_file read on dev_type, and block_device is a dev_type.
 /dev/block/sdf[2-5]                                                     u:object_r:vendor_modem_efs_partition_device:s0
 
