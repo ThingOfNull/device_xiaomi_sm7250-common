@@ -36,3 +36,16 @@ type vendor_tqftpserv_exec, exec_type, vendor_file_type, file_type;
 type vgadbd_exec, exec_type, vendor_file_type, file_type;
 
 type vgmodem_exec, exec_type, vendor_file_type, file_type;
+
+# Mainline 7.3 sysfs nodes touched by the vgmodem bring-up script. No QTI
+# legacy-um genfscon rule covers these 7.3 device paths, so they currently stay
+# on the generic `sysfs` type. Giving them dedicated types lets the vgmodem
+# domain write only the remoteproc control files and the firmware_class search
+# path instead of all of sysfs (see genfs_contexts).
+type vendor_sysfs_remoteproc, fs_type, sysfs_type;
+
+type vendor_sysfs_firmware, fs_type, sysfs_type;
+
+# rmtfs shared-memory window introspection: /sys/class/rmtfs/qcom_rmtfs_memN
+# resolves to /sys/devices/platform/reserved-memory:rmtfs/...
+type vendor_sysfs_rmtfs, fs_type, sysfs_type;

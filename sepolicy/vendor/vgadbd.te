@@ -1,0 +1,72 @@
+# vangogh (Mi 10 Lite Zoom) mainline 7.3 bring-up: vgadbd
+#
+# Shared domain for /vendor/bin/vgserial.sh, vgsh.sh and vghb.sh (all labelled
+# vgadbd_exec). They were init-domain scripts; this file gives them a dedicated
+# domain. Duties: configure the configfs USB gadget (ffs.adb + acm.gs0), keep
+# the /dev/ttyGS0 serial console shell, and observe sys.boot_completed.
+#
+# adbd from the com.android.adbd APEX cannot get its own transition here:
+# system/sepolicy/private/adbd.te:239 is
+#   neverallow { domain -init } adbd:process transition;
+# i.e. only init may enter the adbd domain. While vgserial.sh execs adbd itself,
+# adbd runs in THIS domain; in the permissive observation phase that is
+# invisible. For enforcing the adbd start must move to an init service with
+# `seclabel u:r:adbd:s0` (init is exempt), see handoff section 5.1.
+
+type vgadbd, domain;
+
+init_daemon_domain(vgadbd)
+
+allow vgadbd adbd_exec:file rx_file_perms;
+
+# The scripts are /system/bin/sh code and use toolbox applets plus the system
+# binaries mount/ziptool. Same neverallow and same scoped exemption as vgmodem.
+typeattribute vgadbd vendor_executes_system_violators;
+allow vgadbd { shell_exec toolbox_exec system_file }:file rx_file_perms;
+
+# /dev is tmpfs: /dev/vgadb.log, /dev/vgadbd-adbd.log, /dev/vgadbd.pid, the
+# unzipped APEX tree under /dev/vgadbd and the /dev/vgsh symlink.
+allow vgadbd tmpfs:dir create_dir_perms;
+allow vgadbd tmpfs:file create_file_perms;
+allow vgadbd tmpfs:lnk_file create_file_perms;
+
+# Serial console shell on /dev/ttyGS0, relabelled from the generic `device`
+# type in file_contexts because neverallow(domain device:chr_file) forbids
+# opening the generic label.
+allow vgadbd tty_device:chr_file rw_file_perms;
+
+# /proc/cmdline, /proc/mounts, /proc/sys/kernel/osrelease.
+allow vgadbd proc:file r_file_perms;
+
+# /sys/class/udc enumeration.
+allow vgadbd sysfs:dir r_dir_perms;
+
+# configfs gadget: mkdir under /config/usb_gadget/g1, write idVendor/idProduct/
+# strings, create the ffs.adb and acm.gs0 links, bind the UDC.
+allow vgadbd configfs:dir create_dir_perms;
+allow vgadbd configfs:file create_file_perms;
+allow vgadbd configfs:lnk_file create_file_perms;
+
+# functionfs endpoint setup is done by the adbd process. Until adbd moves to an
+# init service (handoff 5.1) it runs in this domain, so it needs the subset of
+# private/adbd.te that touches /dev/usb-ffs/adb.
+allow vgadbd functionfs:dir search;
+allow vgadbd functionfs:file rw_file_perms;
+
+# service.adb.root=1 (shell_prop): userdebug root shell without `adb root`.
+# vendor.sys.listeners.registered (vendor_tee_listener_prop): unblocks keymaster
+# when qseecomd never sets it.
+set_prop(vgadbd, shell_prop)
+set_prop(vgadbd, vendor_tee_listener_prop)
+# sys.usb.ffs.ready gate and sys.boot_completed (vghb).
+get_prop(vgadbd, ffs_control_prop)
+get_prop(vgadbd, boot_status_prop)
+
+# Not granted deliberately (neverallow, handoff section 5):
+#  * mount functionfs / the ext4 APEX payload from a loop device -
+#    domain.te:2060 neverallows fs_type:filesystem mount for every non-exempt
+#    domain. init (or vold/apexd) must perform both mounts.
+#  * transition into adbd - adbd.te:239, see the header.
+
+# Observation phase. Remove only after a clean full-boot AVC sweep.
+userdebug_or_eng(`permissive vgadbd;')

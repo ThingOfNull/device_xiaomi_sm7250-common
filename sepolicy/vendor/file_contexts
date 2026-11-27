@@ -133,3 +133,21 @@
 /(vendor|system/vendor)/bin/hw/android\.hardware\.composer\.hwc3-service\.drm            u:object_r:hal_graphics_composer_default_exec:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.graphics\.allocator-service\.minigbm   u:object_r:hal_graphics_allocator_default_exec:s0
 
+# 7.3 USB gadget serial console (/dev/ttyGS0). ueventd labels it as the generic
+# `device` type, which no domain may open()/read()/write() because of
+# neverallow(domain device:chr_file). The vgadbd domain (vgsh/vgserial) needs the
+# console, so give the node a specific tty type. ttyGS0 is the ACM/ffs console of
+# the configfs gadget, not a real tty, so this does not affect other tty*
+# consumers.
+/dev/ttyGS0                                                             u:object_r:tty_device:s0
+
+# 7.3 modem shared-memory window (mainline qcom_rmtfs_mem / rmem driver).
+/dev/qcom_rmtfs_mem[0-9]+                                               u:object_r:vendor_qcom_rmtfs_mem_device:s0
+
+# EFS partitions opened by vg-rmtfs (started with -o /dev/block/by-name). On
+# this mainline DT they live on the second UFS LUN: by-name/modemst1 -> sdf2,
+# modemst2 -> sdf3, fsg -> sdf4, fsc -> sdf5. Without a specific label they are
+# generic block_device, which neverallow(domain block_device:blk_file) forbids
+# for a dedicated domain. (4.19 used sde*; the sde[0-9] rule above is kept.)
+/dev/block/sdf[2-5]                                                     u:object_r:vendor_modem_efs_partition_device:s0
+

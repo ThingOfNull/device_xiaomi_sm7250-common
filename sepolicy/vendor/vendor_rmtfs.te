@@ -1,0 +1,40 @@
+# vangogh (Mi 10 Lite Zoom) mainline 7.3: vg-rmtfs (remote file storage server)
+#
+# Upstream rmtfs, statically linked, installed as /vendor/bin/vg-rmtfs and
+# started by init as `vg-rmtfs -r -P -o /dev/block/by-name -s` (vgmodem.rc).
+# It answers the modem's shared-memory / EFS requests over QRTR.
+#
+# Note: QTI's 4.19 rmt_storage domain is a different program with a different
+# device set; do not copy its allow block_device / cgroup rules here.
+
+type vendor_rmtfs, domain;
+
+init_daemon_domain(vendor_rmtfs)
+
+allow vendor_rmtfs vendor_rmtfs_exec:file rx_file_perms;
+# The binary has /system/bin/sh in its strings (system()/popen path).
+allow vendor_rmtfs shell_exec:file rx_file_perms;
+
+# Shared-memory window the modem and rmtfs map (mainline rmem driver). Label is
+# set in file_contexts; the generic `device` label is neverallow'd.
+allow vendor_rmtfs vendor_qcom_rmtfs_mem_device:chr_file rw_file_perms;
+
+# EFS partitions opened through /dev/block/by-name (targets relabelled in
+# file_contexts); a dedicated domain may not open generic block_device.
+allow vendor_rmtfs vendor_modem_efs_partition_device:blk_file rw_file_perms;
+allow vendor_rmtfs block_device:dir r_dir_perms;
+
+# /sys/class/rmtfs/qcom_rmtfs_memN/{size,phys_addr}, /sys/class/remoteproc/*/name
+# and /sys/bus/platform/drivers/qcom-q6v5-mss.
+r_dir_file(vendor_rmtfs, vendor_sysfs_rmtfs)
+r_dir_file(vendor_rmtfs, vendor_sysfs_remoteproc)
+allow vendor_rmtfs sysfs:dir r_dir_perms;
+
+# QRTR IPC (bind/connect/setopt/read/write on the qipcrtr socket).
+allow vendor_rmtfs self:qipcrtr_socket create_socket_perms;
+allowxperm vendor_rmtfs self:qipcrtr_socket ioctl msm_sock_ipc_ioctls;
+
+get_prop(vendor_rmtfs, vendor_default_prop)
+
+# Observation phase. Remove only after a clean full-boot AVC sweep.
+userdebug_or_eng(`permissive vendor_rmtfs;')

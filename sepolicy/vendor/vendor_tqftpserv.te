@@ -1,0 +1,41 @@
+# vangogh (Mi 10 Lite Zoom) mainline 7.3: vg-tqftpserv (TFTP firmware server)
+#
+# Upstream tqftpserv, statically linked, installed as
+# /vendor/bin/vg-tqftpserv and started by init as a plain service (vgmodem.rc).
+# It serves modem/ADSP firmware images over QRTR TFTP port 1.
+#
+# Note: QTI's 4.19 tftp_server domain assumes the vendor firmware layout; this
+# program also reads the mainline firmware_class.path parameter, hence the
+# dedicated rules below.
+
+type vendor_tqftpserv, domain;
+
+init_daemon_domain(vendor_tqftpserv)
+
+allow vendor_tqftpserv vendor_tqftpserv_exec:file rx_file_perms;
+# The binary has /system/bin/sh in its strings (system()/popen path).
+allow vendor_tqftpserv shell_exec:file rx_file_perms;
+
+# TFTP root: /vendor/firmware (vendor_file) and /vendor/firmware_mnt/image
+# (firmware_file, a vendor_file_type).
+allow vendor_tqftpserv vendor_file:file r_file_perms;
+allow vendor_tqftpserv firmware_file:file r_file_perms;
+
+# /data/vendor/tmp/tqftpserv: staging area the server works in.
+allow vendor_tqftpserv vendor_data_file:dir create_dir_perms;
+allow vendor_tqftpserv vendor_data_file:file create_file_perms;
+allow vendor_tqftpserv vendor_data_file:lnk_file r_file_perms;
+
+# /sys/module/firmware_class/parameters/path and /sys/class/remoteproc.
+r_dir_file(vendor_tqftpserv, vendor_sysfs_firmware)
+r_dir_file(vendor_tqftpserv, vendor_sysfs_remoteproc)
+allow vendor_tqftpserv sysfs:dir r_dir_perms;
+
+# QRTR TFTP endpoint.
+allow vendor_tqftpserv self:qipcrtr_socket create_socket_perms;
+allowxperm vendor_tqftpserv self:qipcrtr_socket ioctl msm_sock_ipc_ioctls;
+
+get_prop(vendor_tqftpserv, vendor_default_prop)
+
+# Observation phase. Remove only after a clean full-boot AVC sweep.
+userdebug_or_eng(`permissive vendor_tqftpserv;')

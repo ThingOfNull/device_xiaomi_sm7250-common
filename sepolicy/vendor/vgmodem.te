@@ -1,0 +1,89 @@
+# vangogh (Mi 10 Lite Zoom) mainline 7.3 bring-up: vgmodem
+#
+# /vendor/bin/vgmodem.sh is the init script that inserts the out-of-tree 7.3
+# kernel modules (fingerprint, NFC, haptics, LED, camera, voice/audio, IPA,
+# rmnet, Bluetooth, WiFi), builds the firmware_class.path symlink farm, hands
+# device nodes to the HAL users, and restarts the HALs that probed before their
+# hardware existed. It used to run in the init domain; this file gives it a
+# dedicated domain.
+#
+# Staged rollout: the domain starts permissive on userdebug/eng (last line) so a
+# missing rule shows up as an AVC instead of a broken boot. See
+# /mnt/i/Android/debug/2026-11-27-hw/selinux-P1-HANDOFF.md section 6.
+
+type vgmodem, domain;
+
+init_daemon_domain(vgmodem)
+
+# The script is /system/bin/sh code and also calls two system binaries that are
+# neither shell_exec nor toolbox_exec (/system/bin/ip, /system/bin/cmd). The
+# platform neverallow in system/sepolicy/private/domain.te:1214 forbids vendor
+# domains from executing system binaries, with vendor_executes_system_violators
+# as the sanctioned exemption. Keep the attribute scoped to this one domain.
+typeattribute vgmodem vendor_executes_system_violators;
+allow vgmodem { shell_exec toolbox_exec system_file }:file rx_file_perms;
+
+# Modules are inserted with /system/bin/insmod (a toybox applet). No transition
+# is defined from this domain, so insmod runs inside vgmodem and the module_load
+# happens here. Only vendor files may be the module origin (domain.te:1549).
+allow vgmodem self:capability { sys_module chown };
+allow vgmodem vendor_file:system module_load;
+
+# /vendor/lib/modules/7.3 blobs and the script itself.
+r_dir_file(vgmodem, vendor_file)
+
+# /data/vendor/fwroot symlink farm (rm -f + ln -s) and
+# /data/vendor/tmp/tqftpserv.
+allow vgmodem vendor_data_file:dir create_dir_perms;
+allow vgmodem vendor_data_file:{ file lnk_file } create_file_perms;
+allow vgmodem vendor_data_file:lnk_file { read getattr };
+
+# Kernel log (the script's log() writes /dev/kmsg) and the device nodes whose
+# ownership the script fixes up.
+allow vgmodem kmsg_device:chr_file w_file_perms;
+allow vgmodem fingerprint_device:chr_file setattr;      # chown/chmod /dev/goodix_fp
+allow vgmodem nfc_device:chr_file setattr;              # chown/chmod /dev/nq-nci
+allow vgmodem dmabuf_heap_device:dir r_dir_perms;       # /dev/dma_heap/*
+allow vgmodem dmabuf_heap_device_type:file setattr;     # chown/chmod those nodes
+
+# rm -f /dev/socket/netmgr/netmgr_connect_socket before restarting netmgrd.
+allow vgmodem socket_device:dir { write add_name remove_name };
+allow vgmodem vendor_netmgrd_socket:sock_file unlink;
+
+# /proc: cmdline, uptime, mounts, osrelease, and /proc/asound/card0/id.
+allow vgmodem proc:file r_file_perms;
+allow vgmodem proc_asound:file r_file_perms;
+
+# sysfs: remoteproc state/coredump, the firmware_class.path parameter, and
+# read-only introspection of /sys/class/{net,bluetooth}, /sys/class/rfkill,
+# /sys/bus/rpmsg, the LED class attribute and /sys/class/udc.
+r_dir_file(vgmodem, vendor_sysfs_remoteproc)
+allow vgmodem vendor_sysfs_remoteproc:file w_file_perms;
+r_dir_file(vgmodem, vendor_sysfs_firmware)
+allow vgmodem vendor_sysfs_firmware:file w_file_perms;
+allow vgmodem sysfs:dir r_dir_perms;
+# LED brightness chown/chmod. The mainline LED path is not matched by the
+# legacy sysfs_leds genfscon yet (observed label: sysfs), so both are granted
+# until the genfscon is verified on hardware (handoff section 4).
+allow vgmodem sysfs:file setattr;
+allow vgmodem sysfs_leds:file setattr;
+
+# ip link set rmnet_ipa0 up (RTM_NEWLINK over a netlink route socket).
+allow vgmodem self:capability net_admin;
+allow vgmodem self:netlink_route_socket create_socket_perms;
+
+# init service control and status readback: setprop ctl.restart/start/stop,
+# getprop init.svc.vendor.*, getprop sys.boot_completed.
+set_prop(vgmodem, ctl_start_prop)
+set_prop(vgmodem, ctl_stop_prop)
+set_prop(vgmodem, ctl_restart_prop)
+get_prop(vgmodem, vendor_default_prop)
+get_prop(vgmodem, boot_status_prop)
+
+# Not granted deliberately (neverallow / cross-domain, see handoff section 5):
+# vgmodem.sh calls `settings get global wifi_on` and `cmd wifi ...`, which need
+# system_server binder access. That is not grantable from a vendor domain; the
+# block must be relocated (P2) before enforcing.
+
+# Observation phase. Remove only after a clean full-boot AVC sweep.
+userdebug_or_eng(`permissive vgmodem;')
