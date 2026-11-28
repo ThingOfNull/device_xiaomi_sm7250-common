@@ -100,8 +100,12 @@ on post-fs-data
     mkdir /data/vendor/thermal 0771 root system
     mkdir /data/vendor/thermal/config 0771 root system
 
-on boot
-    start vendor.sensors
+# [sensors-firststart 2026-11-28] The original vendor line here is
+# "on boot / start vendor.sensors".  That first starts sscrpcd at ~14.4 s,
+# before the ADSP (vgmodem starts it at firmware_mounts_complete), and an
+# explicit start ignores the service's disabled flag.  vgmodem.sh now starts
+# sscrpcd exactly once, after the ADSP reports running; never restart it
+# (a killed/restarted instance can lose the registry path on the DSP side).
 
 on boot
     chown system system /sys/class/drm/card0-DSI-1/disp_param
