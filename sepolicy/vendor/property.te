@@ -20,5 +20,6 @@ vendor_internal_prop(vendor_sno_prop);
 # The vgmodem domain cannot set ctl.restart (system_internal_prop, Treble
 # neverallow); vgmodem.sh sets vendor.vg.act_* and a vgmodem.rc on-property
 # trigger in the init domain performs the restart/start. Also carries the
-# existing vendor.vg.sensor_mode / vendor.vg.lirc_ready status props.
+# existing vendor.vg.sensor_mode / vendor.vg.lirc_ready status props and the
+# persist.vendor.vg.elliptic opt-in (elliptic-gate, ADR-179).
 vendor_internal_prop(vendor_vg_prop);

@@ -4,6 +4,7 @@ ro.vendor.aware_available          u:object_r:vendor_aware_available_prop:s0
 # [mainline-73] vgmodem bring-up control/status (see vgmodem.te).
 # Longest-prefix match: more specific than the platform "vendor." default.
 vendor.vg.                         u:object_r:vendor_vg_prop:s0
+persist.vendor.vg.                  u:object_r:vendor_vg_prop:s0
 
 # Camera
 persist.camera.                                 u:object_r:vendor_camera_prop:s0

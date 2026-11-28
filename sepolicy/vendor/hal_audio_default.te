@@ -12,3 +12,7 @@ set_prop(hal_audio_default, vendor_audio_prop)
 
 allow hal_audio_default audio_socket:sock_file rw_file_perms;
 allow hal_audio_default system_suspend_hwservice:hwservice_manager find;
+
+# [elliptic-gate] the HAL reads persist.vendor.vg.elliptic before serving the
+# Elliptic sensor socket (ADR-179: ultrasound is opt-in, it breaks the AFE).
+get_prop(hal_audio_default, vendor_vg_prop)
