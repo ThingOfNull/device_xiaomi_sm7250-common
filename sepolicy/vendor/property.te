@@ -15,3 +15,10 @@ vendor_internal_prop(vendor_deviceid_prop);
 
 # Serial number
 vendor_internal_prop(vendor_sno_prop);
+
+# [mainline-73] vgmodem bring-up control/status (vendor.vg.*).
+# The vgmodem domain cannot set ctl.restart (system_internal_prop, Treble
+# neverallow); vgmodem.sh sets vendor.vg.act_* and a vgmodem.rc on-property
+# trigger in the init domain performs the restart/start. Also carries the
+# existing vendor.vg.sensor_mode / vendor.vg.lirc_ready status props.
+vendor_internal_prop(vendor_vg_prop);

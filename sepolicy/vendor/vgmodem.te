@@ -39,20 +39,30 @@ allow vgmodem vendor_data_file:{ file lnk_file } create_file_perms;
 allow vgmodem vendor_data_file:lnk_file { read getattr };
 
 # Kernel log (the script's log() writes /dev/kmsg) and the device nodes whose
-# ownership the script fixes up.
+# ownership the script fixes up (chown/chmod before the HAL users open them).
+# chmod/chown need capability fowner/fsetid. dac_override and dac_read_search
+# are NOT granted: both are neverallowed for non-coredomain at
+# private/domain.te:2033/2043. The legit reads here (sysfs_net, sysfs_leds,
+# proc_asound) target world-readable nodes, so no DAC bypass is needed.
 allow vgmodem kmsg_device:chr_file w_file_perms;
-allow vgmodem fingerprint_device:chr_file setattr;      # chown/chmod /dev/goodix_fp
-allow vgmodem nfc_device:chr_file setattr;              # chown/chmod /dev/nq-nci
+allow vgmodem self:capability { fowner fsetid };
+allow vgmodem fingerprint_device:chr_file { getattr setattr };  # /dev/goodix_fp
+allow vgmodem nfc_device:chr_file { getattr setattr };          # /dev/nq-nci
+allow vgmodem lirc_device:chr_file { getattr setattr };         # /dev/lirc0
+allow vgmodem ultrasound_device:chr_file { getattr setattr };   # /dev/elliptic*
+allow vgmodem video_device:chr_file getattr;                   # ls /dev/v4l-subdev*
 allow vgmodem dmabuf_heap_device:dir r_dir_perms;       # /dev/dma_heap/*
-allow vgmodem dmabuf_heap_device_type:file setattr;     # chown/chmod those nodes
+allow vgmodem dmabuf_heap_device_type:chr_file { getattr setattr };  # chown/chmod
 
 # rm -f /dev/socket/netmgr/netmgr_connect_socket before restarting netmgrd.
 allow vgmodem socket_device:dir { write add_name remove_name };
 allow vgmodem vendor_netmgrd_socket:sock_file unlink;
+allow vgmodem vendor_netmgrd_socket:dir search;         # reach the socket to rm it
 
 # /proc: cmdline, uptime, mounts, osrelease, and /proc/asound/card0/id.
 allow vgmodem proc:file r_file_perms;
 allow vgmodem proc_uptime:file r_file_perms;
+allow vgmodem proc_asound:dir r_dir_perms;
 allow vgmodem proc_asound:file r_file_perms;
 
 # sysfs: remoteproc state/coredump, the firmware_class.path parameter, and
@@ -72,7 +82,12 @@ allow vgmodem sysfs:file r_file_perms;
 # legacy sysfs_leds genfscon yet (observed label: sysfs), so both are granted
 # until the genfscon is verified on hardware (handoff section 4).
 allow vgmodem sysfs:file setattr;
+allow vgmodem sysfs_leds:dir r_dir_perms;
+allow vgmodem sysfs_leds:file r_file_perms;
 allow vgmodem sysfs_leds:file setattr;
+# /sys/class/net/{wlan0,rmnet_ipa0}: existence/state polling (wait loops).
+allow vgmodem sysfs_net:dir r_dir_perms;
+allow vgmodem sysfs_net:file r_file_perms;
 
 # ip link set rmnet_ipa0 up (RTM_NEWLINK over a netlink route socket).
 # create_socket_perms expands to ioctl + rw_socket_perms (public/global_macros:47,49);
@@ -80,18 +95,25 @@ allow vgmodem sysfs_leds:file setattr;
 # (private/domain.te:644 ioctl{0}, :648 SIOCATMARK), and the netlink path needs
 # no ioctl at all, so use the no_ioctl set (public/global_macros:50).
 allow vgmodem self:capability net_admin;
-allow vgmodem self:netlink_route_socket create_socket_perms_no_ioctl;
+allow vgmodem self:netlink_route_socket { create_socket_perms_no_ioctl nlmsg_write };
 
-# init service control and status readback: setprop ctl.start/stop,
-# getprop init.svc.vendor.*, getprop sys.boot_completed.
+# init service control and status readback:
+#   - vendor.vg.act_* / vendor.vg.sensor_mode / vendor.vg.lirc_ready  (vendor_vg_prop)
+#   - getprop init.svc.vendor.*                                        (vendor_default_prop)
+#   - getprop sys.boot_completed                                       (boot_status_prop)
+#
 # ctl.restart is NOT grantable from a vendor domain: ctl_restart_prop is a
-# system_internal_prop for a legacy-launch device (public/property.te:15,31
-# compatible_property_only block), and private/property.te:175-185 neverallow
-# forbids any { domain -coredomain } from reading the file or setting it via
-# property_service. ctl_start/ctl_stop are system_public_prop
-# (public/property.te:221-222), so a restart is expressed as stop + start.
+# system_internal_prop (public/property.te:15,31 compatible_property_only block)
+# and private/property.te:175-185 neverallow forbids { domain -coredomain } from
+# setting it. So the script no longer sets ctl.restart; instead it sets a
+# vendor.vg.act_* property and a vgmodem.rc on-property trigger in the init
+# domain performs the restart/start (see vgmodem.rc). ctl_start/ctl_stop remain
+# granted for the direct `stop`/`start` service commands still used for the
+# sensor chain (system_public_prop, public/property.te:221-222).
 set_prop(vgmodem, ctl_start_prop)
 set_prop(vgmodem, ctl_stop_prop)
+get_prop(vgmodem, vendor_vg_prop)
+set_prop(vgmodem, vendor_vg_prop)
 get_prop(vgmodem, vendor_default_prop)
 get_prop(vgmodem, boot_status_prop)
 
