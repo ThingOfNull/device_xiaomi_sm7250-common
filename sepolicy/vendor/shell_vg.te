@@ -1,8 +1,0 @@
-# [elliptic-gate] operator switch for the Elliptic ultrasound driver
-# (persist.vendor.vg.elliptic).  Platform policy labels persist.vendor.* as
-# vendor_default_prop, which only init/vendor_init may set
-# (private/domain.te:841 neverallow), and shell cannot rewrite the property
-# context, so persist.vendor.vg.* is labelled vendor_vg_prop in
-# property_contexts and shell is granted the set here.
-#   adb shell setprop persist.vendor.vg.elliptic 1   (then reboot)
-set_prop(shell, vendor_vg_prop)
