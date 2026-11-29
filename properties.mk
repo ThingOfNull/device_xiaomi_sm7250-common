@@ -400,6 +400,7 @@ persist.vendor.qcomsysd.enabled=1
 # Radio
 PRODUCT_VENDOR_PROPERTIES += \
 persist.radio.multisim.config=dsds \
+persist.radio.mbn_init_num_max=0 \
 persist.rcs.supported=1 \
 persist.vendor.data.iwlan.enable=true \
 persist.vendor.radio.apm_sim_not_pwdn=1 \
