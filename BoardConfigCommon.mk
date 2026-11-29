@@ -138,8 +138,16 @@ BOARD_PREBUILT_DTBIMAGE_DIR := $(COMMON_PATH)/prebuilt-73
 # prebuilt-73/Image。保持与迁移前相同的 5.10 源码作为头文件来源，使 vendor 内
 # 编译出的 HAL 与 vendor-l23-wifi17.img 二进制可比。TARGET_FORCE_PREBUILT_KERNEL
 # 让 kernel.mk 走 KERNEL_BIN := $(TARGET_PREBUILT_KERNEL) 分支，不编译内核。
+ifneq ($(wildcard kernel/xiaomi/sm7250-510/Makefile),)
 TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250-510
 TARGET_KERNEL_CONFIG := vendor/vangogh_510_defconfig
+else ifneq ($(wildcard kernel/xiaomi/sm7250-headers/Makefile),)
+TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250-headers
+TARGET_KERNEL_CONFIG := vendor/lito-perf_defconfig
+else
+TARGET_KERNEL_SOURCE := kernel/xiaomi/sm7250
+TARGET_KERNEL_CONFIG := vangogh_defconfig
+endif
 TARGET_FORCE_PREBUILT_KERNEL := true
 # 预编译内核下若 TARGET_KERNEL_SOURCE 为空，TARGET_KERNEL_VERSION 会退化成 "."，
 # 导致 kernel.mk 的 is-version-greater-or-equal 用空参数调用 math_max
