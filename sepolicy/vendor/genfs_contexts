@@ -106,3 +106,15 @@ genfscon sysfs /devices/platform/reserved-memory:rmtfs    u:object_r:vendor_sysf
 
 # [mainline-73] Elliptic ultrasound engine (/sys/elliptic/engine/*).
 genfscon sysfs /elliptic                                                 u:object_r:sysfs_elliptic:s0
+
+# [mainline-73] Enforcing sysfs labels for mainline DRM, CAMSS, PMIC SMB5,
+# RTC/remoteproc wakeups, and AW8624 haptics calibration.
+genfscon sysfs /devices/platform/soc/ae00000.display-subsystem           u:object_r:sysfs_gpu:s0
+genfscon sysfs /devices/platform/soc/ace0000.camss                       u:object_r:vendor_sysfs_camera:s0
+genfscon sysfs /devices/platform/soc/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:qcom,qpnp-smb5/power_supply u:object_r:sysfs_batteryinfo:s0
+genfscon sysfs /devices/platform/soc/c440000.spmi/spmi-0/0-02/c440000.spmi:pmic@2:qcom,qpnp-smb5/extcon u:object_r:sysfs_extcon:s0
+genfscon sysfs /devices/platform/soc/c440000.spmi/spmi-0/0-00/c440000.spmi:pmic@0:rtc@6000/rtc/rtc0/alarmtimer.0.auto/wakeup u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/3000000.remoteproc/wakeup           u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/4080000.remoteproc/wakeup           u:object_r:sysfs_wakeup:s0
+genfscon sysfs /devices/platform/soc/98c000.i2c/i2c-3/3-005a/f0_save     u:object_r:vendor_sysfs_haptics:s0
+genfscon sysfs /devices/platform/soc/a8c000.i2c/i2c-2/2-005a/f0_save     u:object_r:vendor_sysfs_haptics:s0

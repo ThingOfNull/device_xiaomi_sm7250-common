@@ -14,3 +14,6 @@ type sound_device, dev_type;
 # and vg-rmtfs. ueventd leaves it on the generic `device` type, which
 # neverallow(domain device:chr_file) forbids; label it so only vg-rmtfs gets it.
 type vendor_qcom_rmtfs_mem_device, dev_type;
+
+# /dev/rfkill - mainline Bluetooth/WiFi rfkill switch opened by hal_bluetooth_default.
+type vendor_rfkill_device, dev_type;

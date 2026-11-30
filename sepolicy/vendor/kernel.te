@@ -4,3 +4,10 @@ userdebug_or_eng(`
 ')
 # Ignore the socket if it fails to create
 dontaudit kernel self:qipcrtr_socket create;
+
+# Mainline 7.3 firmware_class.path symlink farm (/data/vendor/fwroot ->
+# /vendor/firmware_mnt/image and /vendor/firmware) for ADSP, modem, WiFi, BT.
+allow kernel vendor_data_file:dir search;
+allow kernel vendor_data_file:lnk_file { read getattr };
+allow kernel firmware_file:system firmware_load;
+allow kernel vendor_firmware_file:system firmware_load;

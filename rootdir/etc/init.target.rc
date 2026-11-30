@@ -136,12 +136,12 @@ on boot
     setprop persist.vendor.qg_cld_coff_gain 1.5
 
     #USB controller configuration
-    setprop vendor.usb.rndis.func.name "gsi"
+    setprop vendor.usb.rndis.func.name "rndis"
     setprop vendor.usb.rmnet.func.name "gsi"
     setprop vendor.usb.rmnet.inst.name "rmnet"
     setprop vendor.usb.dpl.inst.name "dpl"
     setprop vendor.usb.qdss.inst.name "qdss_mdm"
-    setprop vendor.usb.controller a600000.dwc3
+    setprop vendor.usb.controller a600000.usb
     #change owner of tp fsnode
     chown system system /proc/tp_selftest
 
@@ -167,7 +167,7 @@ on property:init.svc.vendor.charger=running
     chmod 0771 /mnt/vendor/persist
     mkdir /mnt/vendor/persist/subsys 0770 root system
     start vendor.power_off_alarm
-    setprop vendor.usb.controller a600000.dwc3
+    setprop vendor.usb.controller a600000.usb
     setprop sys.usb.configfs 1
     chown system system /sys/class/leds/white/brightness
     write /sys/class/leds/white/brightness 255

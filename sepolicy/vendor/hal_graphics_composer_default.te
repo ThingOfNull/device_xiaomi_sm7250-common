@@ -1,0 +1,9 @@
+# Mainline 7.3 DRM HWC3 + minigbm allocator/mapper rules
+hal_client_domain(hal_graphics_composer_default, hal_graphics_allocator)
+
+allow hal_graphics_composer_default hal_graphics_allocator_default_tmpfs:file { read write map getattr };
+allow hal_graphics_composer_default hal_graphics_mapper_service:service_manager find;
+allow hal_graphics_composer_default self:netlink_kobject_uevent_socket { bind create read };
+allow hal_graphics_composer_default gpu_device:dir r_dir_perms;
+allow hal_graphics_composer_default gpu_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default graphics_device:chr_file rw_file_perms;

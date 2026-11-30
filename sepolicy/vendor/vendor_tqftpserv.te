@@ -36,6 +36,3 @@ allow vendor_tqftpserv self:qipcrtr_socket create_socket_perms;
 allowxperm vendor_tqftpserv self:qipcrtr_socket ioctl msm_sock_ipc_ioctls;
 
 get_prop(vendor_tqftpserv, vendor_default_prop)
-
-# Observation phase. Remove only after a clean full-boot AVC sweep.
-userdebug_or_eng(`permissive vendor_tqftpserv;')

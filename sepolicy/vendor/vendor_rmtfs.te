@@ -28,13 +28,12 @@ allow vendor_rmtfs block_device:dir r_dir_perms;
 # and /sys/bus/platform/drivers/qcom-q6v5-mss.
 r_dir_file(vendor_rmtfs, vendor_sysfs_rmtfs)
 r_dir_file(vendor_rmtfs, vendor_sysfs_remoteproc)
+allow vendor_rmtfs vendor_sysfs_remoteproc:file w_file_perms;
 allow vendor_rmtfs sysfs:dir r_dir_perms;
 
 # QRTR IPC (bind/connect/setopt/read/write on the qipcrtr socket).
+allow vendor_rmtfs self:capability net_admin;
 allow vendor_rmtfs self:qipcrtr_socket create_socket_perms;
 allowxperm vendor_rmtfs self:qipcrtr_socket ioctl msm_sock_ipc_ioctls;
 
 get_prop(vendor_rmtfs, vendor_default_prop)
-
-# Observation phase. Remove only after a clean full-boot AVC sweep.
-userdebug_or_eng(`permissive vendor_rmtfs;')

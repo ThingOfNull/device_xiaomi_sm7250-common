@@ -49,3 +49,7 @@ type vendor_sysfs_firmware, fs_type, sysfs_type;
 # rmtfs shared-memory window introspection: /sys/class/rmtfs/qcom_rmtfs_memN
 # resolves to /sys/devices/platform/reserved-memory:rmtfs/...
 type vendor_sysfs_rmtfs, fs_type, sysfs_type;
+
+# Mainline 7.3 AW8624 haptics calibration sysfs (vendor_sysfs_camera is already
+# declared by QTI sepolicy_vndr).
+type vendor_sysfs_haptics, fs_type, sysfs_type;

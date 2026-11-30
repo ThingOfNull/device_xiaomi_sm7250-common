@@ -27,6 +27,7 @@ allow vgmodem { shell_exec toolbox_exec system_file }:file rx_file_perms;
 # is defined from this domain, so insmod runs inside vgmodem and the module_load
 # happens here. Only vendor files may be the module origin (domain.te:1549).
 allow vgmodem self:capability { sys_module chown };
+allow vgmodem self:key write;
 allow vgmodem vendor_file:system module_load;
 
 # /vendor/lib/modules/7.3 blobs and the script itself.
@@ -56,8 +57,14 @@ allow vgmodem dmabuf_heap_device_type:chr_file { getattr setattr };  # chown/chm
 
 # rm -f /dev/socket/netmgr/netmgr_connect_socket before restarting netmgrd.
 allow vgmodem socket_device:dir { write add_name remove_name };
-allow vgmodem vendor_netmgrd_socket:sock_file unlink;
+allow vgmodem vendor_netmgrd_socket:sock_file { getattr unlink };
 allow vgmodem vendor_netmgrd_socket:dir search;         # reach the socket to rm it
+
+# AW8624 haptics factory f0 calibration readback (/mnt/vendor/persist/haptics/vib_cal_osc -> f0_save).
+r_dir_file(vgmodem, mnt_vendor_file)
+r_dir_file(vgmodem, vendor_persist_haptics_file)
+allow vgmodem vendor_sysfs_haptics:dir r_dir_perms;
+allow vgmodem vendor_sysfs_haptics:file rw_file_perms;
 
 # /proc: cmdline, uptime, mounts, osrelease, and /proc/asound/card0/id.
 allow vgmodem proc:file r_file_perms;
@@ -96,6 +103,7 @@ allow vgmodem sysfs_net:file r_file_perms;
 # no ioctl at all, so use the no_ioctl set (public/global_macros:50).
 allow vgmodem self:capability net_admin;
 allow vgmodem self:netlink_route_socket { create_socket_perms_no_ioctl nlmsg_write };
+allow vgmodem self:udp_socket create_socket_perms_no_ioctl;
 
 # init service control and status readback:
 #   - vendor.vg.act_* / vendor.vg.sensor_mode / vendor.vg.lirc_ready  (vendor_vg_prop)
@@ -116,11 +124,3 @@ get_prop(vgmodem, vendor_vg_prop)
 set_prop(vgmodem, vendor_vg_prop)
 get_prop(vgmodem, vendor_default_prop)
 get_prop(vgmodem, boot_status_prop)
-
-# Not granted deliberately (neverallow / cross-domain, see handoff section 5):
-# vgmodem.sh calls `settings get global wifi_on` and `cmd wifi ...`, which need
-# system_server binder access. That is not grantable from a vendor domain; the
-# block must be relocated (P2) before enforcing.
-
-# Observation phase. Remove only after a clean full-boot AVC sweep.
-userdebug_or_eng(`permissive vgmodem;')

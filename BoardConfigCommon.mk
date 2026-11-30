@@ -170,7 +170,7 @@ BOARD_MKBOOTIMG_ARGS += --dtb_offset 0x0000000003300000
 # /chosen/bootargs，已注入 prebuilt-73/sm7250-xiaomi-vangogh-usbserial.dtb，
 # 原文见 prebuilt-73/dtb-bootargs.txt。两处必须一起改动，否则与 pack-daily 产物不一致。
 # ----------------------------------------------------------------------------
-BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200n8 panic=5 log_buf_len=4M androidboot.selinux=permissive androidboot.fstab_suffix=qcom androidboot.hardware=qcom cma=384M firmware_class.path=/vendor/firmware_mnt/image vangogh.hb=30 vangogh.reboot=300 vangogh.dump=1000,500 vangogh.runs=3000 vangogh.safereset=1 vangogh.nobarkpanic=1 printk.devkmsg=on kpti=off cgroup.memory=nokmem,nosocket msm.a620_ifpc=0 msm.enable_preemption=0 androidboot.init_fatal_reboot_target=recovery androidboot.init_log_severity=debug
+BOARD_KERNEL_CMDLINE := console=ttyMSM0,115200n8 panic=5 log_buf_len=4M androidboot.fstab_suffix=qcom androidboot.hardware=qcom androidboot.usbcontroller=a600000.usb cma=384M firmware_class.path=/vendor/firmware_mnt/image vangogh.safereset=1 vangogh.nobarkpanic=1 kpti=off cgroup.memory=nokmem,nosocket msm.a620_ifpc=0 msm.enable_preemption=0 androidboot.init_fatal_reboot_target=recovery
 
 # Lineage Health
 # [lineage-23.2 迁移] TARGET_HEALTH_CHARGING_CONTROL_SUPPORTS_BYPASS 已被强制报错。
@@ -244,6 +244,7 @@ include device/qcom/sepolicy_vndr/SEPolicy.mk
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
 SYSTEM_EXT_PUBLIC_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/public
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
+BOARD_VENDOR_SEPOLICY_DIRS += external/minigbm/cros_gralloc/sepolicy
 
 # Verified Boot
 BOARD_AVB_ENABLE := true
